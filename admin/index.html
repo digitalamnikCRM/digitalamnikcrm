@@ -4759,8 +4759,9 @@
               }
             }
           } else {
-            // No log on this day
-            if (dayOfWeek !== 0) {
+            // No log on this day (only auto-absent from Monday, 07 Dec 2026 live launch onwards)
+            const crmLiveStartTs = new Date(2026, 11, 7).getTime();
+            if (dayOfWeek !== 0 && dayTs >= crmLiveStartTs) {
               if (isToday) {
                 if (now.getHours() >= 19) absentDays++;
               } else {
@@ -5816,6 +5817,7 @@
             empMonthRows.push({ date: dStr, status: 'Present', checkIn: ciStr, lunch: lStr, checkOut: coStr, hours: hrsStr, badge: 'green' });
           }
         } else {
+          const crmLiveStartTs = new Date(2026, 11, 7).getTime();
           if (dayOfWeek === 0) {
             // Sunday: Weekly Off
             empMonthRows.push({ date: dStr, status: 'Sunday Off', checkIn: '--:--', lunch: 'None', checkOut: '--:--', hours: 'Off', badge: 'blue' });
@@ -5826,7 +5828,7 @@
             } else {
               empMonthRows.push({ date: dStr, status: 'Pending', checkIn: '--:--', lunch: 'None', checkOut: '--:--', hours: 'Pending', badge: 'orange' });
             }
-          } else {
+          } else if (dayTs >= crmLiveStartTs) {
             // Past working day without attendance log -> Automatically Absent!
             empAbsCount++;
             empMonthRows.push({ date: dStr, status: 'Absent', checkIn: '--:--', lunch: 'None', checkOut: '--:--', hours: '0h 0m', badge: 'red' });

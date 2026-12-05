@@ -2502,7 +2502,8 @@ function renderAttLog() {
       }
       historyList.push(matchedLog);
     } else {
-      // Past day without logged attendance
+      // Past day without logged attendance (only auto-absent from Monday, 07 Dec 2026 live launch onwards)
+      const crmLiveStartTs = new Date(2026, 11, 7).getTime();
       if (dayOfWeek === 0) {
         // Sunday: Weekly Off
         historyList.push({
@@ -2518,7 +2519,7 @@ function renderAttLog() {
           effectiveHours: 'Off',
           status: 'off'
         });
-      } else {
+      } else if (dayTs >= crmLiveStartTs) {
         // Past working day without punch in -> ABSENT!
         absentDaysCount++;
         historyList.push({
