@@ -1350,6 +1350,13 @@
           <span class="nav-label">Deliverables &amp; Time</span>
           <span class="nav-badge" id="admin-tab-proj-count">0</span>
         </a>
+        <a href="javascript:void(0)" class="nav-item admin-tab-btn" id="tab-btn-analytics" onclick="switchAdminTab('analytics')">
+          <div class="nav-icon-box">
+            <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+          </div>
+          <span class="nav-label">Monthly Analytics</span>
+          <span class="nav-badge" id="admin-tab-analytics-month">Month</span>
+        </a>
 
         <div class="nav-category-label" style="margin-top:16px">CLIENTS &amp; CONTENT</div>
         <a href="javascript:void(0)" class="nav-item admin-tab-btn" id="tab-btn-clients" onclick="switchAdminTab('clients')">
@@ -1825,6 +1832,89 @@
               <div id="admin-activity-timeline" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px">
                 <!-- Rendered live from Supabase activity_logs -->
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             TAB 3B: MONTHLY ANALYTICS & DATA CLEANUP
+             ========================================================= -->
+        <div class="admin-pane" id="admin-pane-analytics">
+          <div class="section-header" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+            <div>
+              <h3 style="margin:0;font-size:20px;color:#fff;font-family:'Outfit',sans-serif">📊 Monthly Specialist Analytics</h3>
+              <span style="font-size:12.5px;color:#94a3b8">Select any month to inspect Present, Absent, Late Reasons, Projects &amp; cleanup monthly photos</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-small" id="btn-clear-month-photos" onclick="clearSelectedMonthPhotos()" style="font-size:12px;padding:7px 14px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:#fbbf24;border-radius:8px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px" title="Delete only check-in photos for selected month (Attendance records remain 100% safe)">
+                📸 Clear Month Photos (<span id="analytics-month-photo-count">0</span>)
+              </button>
+              <button type="button" class="btn-small" onclick="openDataResetModal()" style="font-size:12px;padding:7px 14px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:8px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px" title="Clear old/test data cleanly for fresh live launch">
+                🧹 Clear / Reset Data
+              </button>
+            </div>
+          </div>
+
+          <!-- Month Selector & Search Controls -->
+          <div class="filter-bar" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px;background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.08);border-radius:12px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <label for="analytics-month-picker" style="font-size:12px;font-weight:700;color:#c4b5fd;text-transform:uppercase;letter-spacing:0.6px">Select Month:</label>
+              <input type="month" id="analytics-month-picker" class="form-input" onchange="onAnalyticsMonthChange(this.value)" style="width:auto;padding:6px 12px;font-size:13px;font-weight:600;background:rgba(15,23,42,0.8);border:1px solid rgba(124,58,237,0.4);color:#fff;border-radius:8px;cursor:pointer" />
+              <div class="filter-chips" style="display:inline-flex;gap:6px">
+                <button type="button" class="filter-btn active" id="analytics-preset-this" onclick="setAnalyticsMonthPreset('this', this)">This Month</button>
+                <button type="button" class="filter-btn" id="analytics-preset-last" onclick="setAnalyticsMonthPreset('last', this)">Last Month</button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div class="search-input-box" style="max-width:240px">
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+                <input type="text" class="search-input" id="analytics-emp-search" placeholder="Search specialist..." oninput="renderAdminMonthlyAnalytics()" />
+              </div>
+              <button type="button" class="btn-small btn-secondary" onclick="loadAdminAttendanceLogs();renderAdminMonthlyAnalytics()" style="font-size:11.5px;padding:6px 12px">🔄 Sync</button>
+            </div>
+          </div>
+
+          <!-- Month Summary Strip -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px">
+            <div style="padding:12px 14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:10px">
+              <span style="font-size:11px;color:#6ee7b7;font-weight:700;text-transform:uppercase">Total Present Days</span>
+              <div id="analytics-kpi-present" style="font-size:22px;font-weight:800;color:#fff;margin-top:2px">0</div>
+            </div>
+            <div style="padding:12px 14px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px">
+              <span style="font-size:11px;color:#fca5a5;font-weight:700;text-transform:uppercase">Total Absent Days</span>
+              <div id="analytics-kpi-absent" style="font-size:22px;font-weight:800;color:#fff;margin-top:2px">0</div>
+            </div>
+            <div style="padding:12px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:10px">
+              <span style="font-size:11px;color:#fcd34d;font-weight:700;text-transform:uppercase">Late &amp; Lunch Alerts</span>
+              <div id="analytics-kpi-late" style="font-size:22px;font-weight:800;color:#fff;margin-top:2px">0</div>
+            </div>
+            <div style="padding:12px 14px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.25);border-radius:10px">
+              <span style="font-size:11px;color:#c4b5fd;font-weight:700;text-transform:uppercase">Month Photos Stored</span>
+              <div id="analytics-kpi-photos" style="font-size:22px;font-weight:800;color:#fff;margin-top:2px">0</div>
+            </div>
+          </div>
+
+          <!-- Clean Per-Employee Monthly Table -->
+          <div class="card">
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Specialist</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Late / Lunch Late</th>
+                    <th>Projects Worked</th>
+                    <th>Shift Hours</th>
+                    <th>Month Pics</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-analytics-tbody">
+                  <!-- Rendered dynamically by renderAdminMonthlyAnalytics() -->
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -2395,6 +2485,85 @@
       </div>
       <div class="modal-footer" id="admin-proj-detail-footer">
         <button class="btn-ghost" onclick="closeModal('admin-project-detail-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============= MONTHLY ANALYTICS: LATE REASONS POPUP MODAL ============= -->
+  <div class="modal-overlay" id="admin-analytics-late-modal" onclick="closeModalOutside(event,'admin-analytics-late-modal')">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-tag" style="color:#fbbf24">LATE &amp; LUNCH PROTOCOL LOGS</span>
+          <h3 id="analytics-late-modal-title">Late Details</h3>
+        </div>
+        <button class="modal-close" onclick="closeModal('admin-analytics-late-modal')">&#10005;</button>
+      </div>
+      <div class="modal-body" id="analytics-late-modal-body" style="max-height:65vh;overflow-y:auto">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeModal('admin-analytics-late-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============= MONTHLY ANALYTICS: PROJECTS WORKED POPUP MODAL ============= -->
+  <div class="modal-overlay" id="admin-analytics-projects-modal" onclick="closeModalOutside(event,'admin-analytics-projects-modal')">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-tag" style="color:#67e8f9">MONTHLY DELIVERABLE TIME BREAKDOWN</span>
+          <h3 id="analytics-projects-modal-title">Projects Worked</h3>
+        </div>
+        <button class="modal-close" onclick="closeModal('admin-analytics-projects-modal')">&#10005;</button>
+      </div>
+      <div class="modal-body" id="analytics-projects-modal-body" style="max-height:65vh;overflow-y:auto">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeModal('admin-analytics-projects-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============= ADMIN DATA RESET & FRESH LAUNCH MODAL ============= -->
+  <div class="modal-overlay" id="admin-data-reset-modal" onclick="closeModalOutside(event,'admin-data-reset-modal')">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-tag" style="color:#f87171">DATA SECURITY &amp; CLEANUP</span>
+          <h3>Clear Old / Test Data</h3>
+        </div>
+        <button class="modal-close" onclick="closeModal('admin-data-reset-modal')">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px;color:#cbd5e1;line-height:1.55;margin-bottom:14px">
+          Select what old or test data you want to clear from <strong>Supabase Cloud &amp; Local Cache</strong> for a clean live launch.
+          <span style="display:block;margin-top:4px;color:#34d399;font-weight:600">✓ Team Specialists &amp; Client Accounts will NEVER be deleted.</span>
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:#fff">
+            <input type="checkbox" id="reset-chk-att" checked style="width:16px;height:16px;accent-color:#ef4444" />
+            <span><strong>Attendance Logs</strong> <span style="color:#94a3b8;font-size:11.5px">(Old check-ins, test absent/present &amp; snapshots)</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:#fff">
+            <input type="checkbox" id="reset-chk-time" checked style="width:16px;height:16px;accent-color:#ef4444" />
+            <span><strong>Time Tracking Logs</strong> <span style="color:#94a3b8;font-size:11.5px">(Old project timer session history)</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:#fff">
+            <input type="checkbox" id="reset-chk-act" checked style="width:16px;height:16px;accent-color:#ef4444" />
+            <span><strong>Live Activity Stream</strong> <span style="color:#94a3b8;font-size:11.5px">(Old feed entries)</span></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:#fff">
+            <input type="checkbox" id="reset-chk-proj" style="width:16px;height:16px;accent-color:#ef4444" />
+            <span><strong>Deliverables / Projects</strong> <span style="color:#fca5a5;font-size:11.5px">(Optional: check if you want to clear test projects too)</span></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeModal('admin-data-reset-modal')">Cancel</button>
+        <button class="btn-small" id="btn-execute-data-reset" onclick="executeAdminDataReset()" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer">
+          🧹 Clear Selected Data
+        </button>
       </div>
     </div>
   </div>
@@ -3037,12 +3206,12 @@
           }));
         }
 
-        // 4. Load Attendance Logs
+        // 4. Load Attendance Logs (up to 1000 for full monthly analytics)
         const { data: attData, error: attErr } = await window.sbClient
           .from('attendance_logs')
           .select('*')
           .order('created_at', { ascending: false })
-          .limit(150);
+          .limit(1000);
 
         if (!attErr && Array.isArray(attData)) {
           attData.forEach(row => {
@@ -3051,6 +3220,21 @@
             }
           });
           window._adminAttLogs = attData;
+        }
+
+        // 5. Load Time Logs (for Monthly Analytics Project Time Breakdown)
+        try {
+          const { data: timeData, error: timeErr } = await window.sbClient
+            .from('time_logs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(1000);
+          if (!timeErr && Array.isArray(timeData)) {
+            state.timeLogs = timeData;
+            window._adminTimeLogs = timeData;
+          }
+        } catch (tErr) {
+          console.warn('time_logs load warning:', tErr);
         }
 
         await checkAdminAutoAbsentEvaluation();
@@ -3062,6 +3246,7 @@
         renderAdminEmployees();
         renderAdminProjectsTime();
         renderAdminAttendanceTable(); renderAdminAttendanceHistory();
+        if (typeof renderAdminMonthlyAnalytics === 'function') renderAdminMonthlyAnalytics();
         renderLiveWorkAndCompletions();
         loadAdminCalendars();
         loadAdminActivities();
@@ -3113,7 +3298,7 @@
           .from('attendance_logs')
           .select('*')
           .order('created_at', { ascending: false })
-          .limit(150);
+          .limit(1000);
 
         if (!error && Array.isArray(data)) {
           data.forEach(row => {
@@ -3124,6 +3309,7 @@
           window._adminAttLogs = data;
           updateAdminKpis();
           renderAdminEmployees();
+          if (typeof renderAdminMonthlyAnalytics === 'function') renderAdminMonthlyAnalytics();
           renderAdminAttendanceTable(); renderAdminAttendanceHistory();
           renderLiveWorkAndCompletions();
         }
@@ -4288,9 +4474,558 @@
         renderAdminProjectsTime();
         loadAdminAttendanceLogs();
       }
+      if (tabName === 'analytics') {
+        initAnalyticsMonthPicker();
+        renderAdminMonthlyAnalytics();
+        loadAdminAttendanceLogs();
+      }
       if (tabName === 'calendars') {
         renderAdminCalendars();
         loadAdminCalendars();
+      }
+    }
+
+    // =========================================================
+    // MONTHLY ANALYTICS, LATE REASONS POPUP & PHOTO/DATA CLEANUP
+    // =========================================================
+    window._analyticsBreakdownMap = {};
+
+    function getDefaultMonthStr(offsetMonths = 0) {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth() + offsetMonths, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function initAnalyticsMonthPicker() {
+      const picker = document.getElementById('analytics-month-picker');
+      if (picker && !picker.value) {
+        picker.value = getDefaultMonthStr(0);
+      }
+      updateAnalyticsNavBadge(picker ? picker.value : getDefaultMonthStr(0));
+    }
+
+    function updateAnalyticsNavBadge(ym) {
+      const badge = document.getElementById('admin-tab-analytics-month');
+      if (!badge || !ym) return;
+      const parts = ym.split('-');
+      if (parts.length === 2) {
+        const mIdx = Number(parts[1]) - 1;
+        badge.textContent = CRM_MONTHS[mIdx] || 'Month';
+      }
+    }
+
+    function setAnalyticsMonthPreset(preset, el) {
+      document.querySelectorAll('#admin-pane-analytics .filter-btn').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      const picker = document.getElementById('analytics-month-picker');
+      const ym = preset === 'last' ? getDefaultMonthStr(-1) : getDefaultMonthStr(0);
+      if (picker) picker.value = ym;
+      updateAnalyticsNavBadge(ym);
+      renderAdminMonthlyAnalytics();
+    }
+
+    function onAnalyticsMonthChange(val) {
+      document.querySelectorAll('#admin-pane-analytics .filter-btn').forEach(b => b.classList.remove('active'));
+      if (val === getDefaultMonthStr(0)) document.getElementById('analytics-preset-this')?.classList.add('active');
+      if (val === getDefaultMonthStr(-1)) document.getElementById('analytics-preset-last')?.classList.add('active');
+      updateAnalyticsNavBadge(val);
+      renderAdminMonthlyAnalytics();
+    }
+
+    function parseDurationToMs(str) {
+      if (!str || typeof str !== 'string') return 0;
+      let totalMs = 0;
+      const hMatch = str.match(/(\d+)\s*h/i);
+      const mMatch = str.match(/(\d+)\s*m/i);
+      const sMatch = str.match(/(\d+)\s*s/i);
+      if (hMatch) totalMs += Number(hMatch[1]) * 3600000;
+      if (mMatch) totalMs += Number(mMatch[1]) * 60000;
+      if (sMatch) totalMs += Number(sMatch[1]) * 1000;
+      return totalMs;
+    }
+
+    function doesDateBelongToMonth(dateVal, targetYear, targetMonthIdx) {
+      if (!dateVal) return false;
+      const d = parseSafeDate(dateVal);
+      if (!d || isNaN(d.getTime())) return false;
+      return d.getFullYear() === targetYear && d.getMonth() === targetMonthIdx;
+    }
+
+    function renderAdminMonthlyAnalytics() {
+      const tbody = document.getElementById('admin-analytics-tbody');
+      if (!tbody) return;
+
+      initAnalyticsMonthPicker();
+      const picker = document.getElementById('analytics-month-picker');
+      const ym = (picker && picker.value) ? picker.value : getDefaultMonthStr(0);
+      const [yStr, mStr] = ym.split('-');
+      const targetYear = Number(yStr);
+      const targetMonthIdx = Number(mStr) - 1;
+      const monthLabel = `${CRM_MONTHS[targetMonthIdx] || ''} ${targetYear}`;
+
+      const state = getCRMState();
+      const staff = (state.team || []).filter(m => !m.isFounder && (m.id && m.id.toLowerCase().replace(/[^a-z0-9]/g, '') !== 'emp000'));
+      const search = (document.getElementById('analytics-emp-search')?.value || '').toLowerCase().trim();
+      const attLogs = window._adminAttLogs || [];
+      const timeLogs = window._adminTimeLogs || state.timeLogs || [];
+      const projects = state.projects || [];
+
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const daysInTargetMonth = new Date(targetYear, targetMonthIdx + 1, 0).getDate();
+      const isCurrentMonth = (targetYear === now.getFullYear() && targetMonthIdx === now.getMonth());
+      const isFutureMonth = (targetYear > now.getFullYear()) || (targetYear === now.getFullYear() && targetMonthIdx > now.getMonth());
+      const maxDayToEvaluate = isFutureMonth ? 0 : (isCurrentMonth ? now.getDate() : daysInTargetMonth);
+
+      let kpiPresent = 0;
+      let kpiAbsent = 0;
+      let kpiLate = 0;
+      let kpiPhotos = 0;
+      window._analyticsBreakdownMap = {};
+
+      let filteredStaff = staff;
+      if (search) {
+        filteredStaff = staff.filter(m =>
+          (m.name || '').toLowerCase().includes(search) ||
+          (m.role || '').toLowerCase().includes(search) ||
+          (m.id || '').toLowerCase().includes(search)
+        );
+      }
+
+      if (filteredStaff.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center;padding:42px 20px;color:#94a3b8">
+              <div style="font-size:30px;margin-bottom:8px">📊</div>
+              <strong style="color:#fff;display:block;margin-bottom:4px">No Specialists Found</strong>
+              <span style="font-size:12px">Add specialists or adjust your search filter.</span>
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filteredStaff.map(m => {
+        const normEmpId = String(m.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const normEmpName = String(m.name || '').toLowerCase().trim();
+
+        let presentDays = 0;
+        let absentDays = 0;
+        let totalShiftMs = 0;
+        let empPhotosCount = 0;
+        const lateEntries = []; // { type: 'Check-In Late' | 'Lunch Late', date, detail, reason }
+        const empPhotoAttIds = [];
+
+        // Match all attendance logs for this employee in target month
+        const monthAttLogs = attLogs.filter(a => {
+          if (!a) return false;
+          const aId = String(a.employee_id || a.employeeId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const aName = String(a.employee_name || a.employeeName || '').toLowerCase().trim();
+          if (aId !== normEmpId && aName !== normEmpName) return false;
+          return doesDateBelongToMonth(a.date || a.check_in || a.created_at, targetYear, targetMonthIdx);
+        });
+
+        // Evaluate day by day up to maxDayToEvaluate
+        for (let day = 1; day <= maxDayToEvaluate; day++) {
+          const dObj = new Date(targetYear, targetMonthIdx, day);
+          const dayTs = dObj.getTime();
+          const dStr = fmtDate(dayTs);
+          const dayOfWeek = dObj.getDay(); // 0 = Sunday
+          const isToday = (dayTs === todayMidnight);
+
+          const dayMatches = monthAttLogs.filter(a => {
+            const aDateStr = a.date || (a.check_in ? fmtDate(a.check_in) : '');
+            const aTime = Number(a.check_in) || 0;
+            return (aDateStr === dStr) || (aTime > 0 && isSameCalendarDay(aTime, dayTs)) || (a.date && isSameCalendarDay(a.date, dayTs));
+          });
+
+          const matched = dayMatches.find(a => a.status === 'in' || a.status === 'lunch' || a.status === 'done' || (a.check_in && a.status !== 'absent')) || dayMatches[0];
+
+          if (matched) {
+            const rawSt = String(matched.status || '').toLowerCase();
+            if (rawSt === 'absent') {
+              absentDays++;
+            } else if (rawSt !== 'off') {
+              presentDays++;
+
+              // Count photo if present
+              const hasPhoto = Boolean(matched.photo_url || matched.photoUrl);
+              if (hasPhoto) {
+                empPhotosCount++;
+                if (matched.id) empPhotoAttIds.push(matched.id);
+              }
+
+              // Shift hours
+              const effStr = matched.effective_hours || matched.effectiveHours || '';
+              totalShiftMs += parseDurationToMs(effStr);
+
+              // Check-in Late?
+              const ciTime = Number(matched.check_in) || 0;
+              if (ciTime > 0) {
+                const ciD = new Date(ciTime);
+                const hourFrac = ciD.getHours() + ciD.getMinutes() / 60;
+                if (hourFrac > 10.5) {
+                  const lateMins = Math.round((hourFrac - 10.5) * 60);
+                  lateEntries.push({
+                    type: 'Check-In Late',
+                    date: dStr,
+                    detail: `Punched in at ${fmt(ciTime)} (+${lateMins}m after 10:30 AM)`,
+                    reason: matched.late_lunch_reason || matched.lateLunchReason || 'Checked in after 10:30 AM shift start'
+                  });
+                }
+              }
+
+              // Lunch Late?
+              const reasonText = (matched.late_lunch_reason || matched.lateLunchReason || '').trim();
+              const isLunchLate = Boolean(matched.is_lunch_late || matched.isLunchLate || (reasonText && !reasonText.startsWith('photo:')));
+              if (isLunchLate) {
+                const lDur = formatLunchDurationDisplay(matched.lunch_duration || matched.lunch, matched.lunch_start, matched.lunch_end, matched.status);
+                lateEntries.push({
+                  type: 'Lunch Late',
+                  date: dStr,
+                  detail: `Lunch duration: ${lDur}`,
+                  reason: reasonText || 'Exceeded 60m lunch limit or outside 1:30–3:00 PM schedule'
+                });
+              }
+            }
+          } else {
+            // No log on this day
+            if (dayOfWeek !== 0) {
+              if (isToday) {
+                if (now.getHours() >= 19) absentDays++;
+              } else {
+                absentDays++;
+              }
+            }
+          }
+        }
+
+        // Aggregate Projects Worked in this month for this employee
+        const projMap = {}; // key -> { name, client, status, totalMs, sessionsCount }
+
+        // Source 1: projects[].sessions
+        projects.forEach(p => {
+          if (!p || !Array.isArray(p.sessions)) return;
+          p.sessions.forEach(s => {
+            if (!s || s.isActive) return;
+            const sId = String(s.userId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const sName = String(s.user || '').toLowerCase().trim();
+            if (sId !== normEmpId && sName !== normEmpName) return;
+            if (!doesDateBelongToMonth(s.date || s.completedAt, targetYear, targetMonthIdx)) return;
+
+            const key = (p.name || 'Deliverable').toLowerCase().trim();
+            if (!projMap[key]) {
+              projMap[key] = { name: p.name, client: p.client || 'Internal', status: p.status || 'In Progress', totalMs: 0, sessionsCount: 0 };
+            }
+            projMap[key].totalMs += (Number(s.durationMs) || parseDurationToMs(s.durationStr) || 0);
+            projMap[key].sessionsCount += 1;
+          });
+        });
+
+        // Source 2: time_logs (in case project was deleted or session is only in time_logs)
+        timeLogs.forEach(t => {
+          if (!t) return;
+          const tName = String(t.user_name || t.user || '').toLowerCase().trim();
+          if (tName !== normEmpName) return;
+          if (!doesDateBelongToMonth(t.date || t.created_at, targetYear, targetMonthIdx)) return;
+
+          const pName = t.project_name || t.projectName || 'Deliverable';
+          const key = pName.toLowerCase().trim();
+          if (!projMap[key]) {
+            const matchedProj = projects.find(p => (p.name || '').toLowerCase().trim() === key);
+            projMap[key] = {
+              name: pName,
+              client: matchedProj ? (matchedProj.client || 'Internal') : 'Agency',
+              status: matchedProj ? (matchedProj.status || 'Tracked') : 'Logged',
+              totalMs: Number(t.duration_ms) || parseDurationToMs(t.duration_str) || 0,
+              sessionsCount: 1
+            };
+          }
+        });
+
+        const projectsList = Object.values(projMap);
+        const totalProjMs = projectsList.reduce((acc, x) => acc + (x.totalMs || 0), 0);
+
+        kpiPresent += presentDays;
+        kpiAbsent += absentDays;
+        kpiLate += lateEntries.length;
+        kpiPhotos += empPhotosCount;
+
+        window._analyticsBreakdownMap[normEmpId] = {
+          member: m,
+          monthLabel,
+          ym,
+          presentDays,
+          absentDays,
+          lateEntries,
+          projectsList,
+          totalProjMs,
+          empPhotosCount,
+          empPhotoAttIds
+        };
+
+        const initials = computeInitials(m.name);
+
+        const lateCellHtml = lateEntries.length > 0
+          ? `<button type="button" class="btn-small" onclick="openAnalyticsLateModal('${normEmpId}')" style="background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:#fbbf24;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px" title="Click to inspect late reasons">
+              ⚠️ ${lateEntries.length} Late <span style="font-size:10px;opacity:0.85">▾ Reasons</span>
+            </button>`
+          : `<span class="stat-badge green" style="font-size:11px;padding:3px 9px">✓ 0 Late</span>`;
+
+        const projCellHtml = projectsList.length > 0
+          ? `<button type="button" class="btn-small" onclick="openAnalyticsProjectsModal('${normEmpId}')" style="background:rgba(124,58,237,0.18);border:1px solid rgba(124,58,237,0.45);color:#c4b5fd;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px" title="Click to view projects and time spent">
+              🚀 ${projectsList.length} ${projectsList.length === 1 ? 'Project' : 'Projects'} (${fmtDuration(totalProjMs)})
+            </button>`
+          : `<span style="font-size:11.5px;color:#64748b">— No Projects</span>`;
+
+        return `
+        <tr>
+          <td data-label="Specialist">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">${initials}</div>
+              <div>
+                <strong style="color:#fff;font-size:13.5px;display:block">${m.name}</strong>
+                <span style="font-size:11px;color:#94a3b8">${m.role || 'Specialist'} • <code>${m.id}</code></span>
+              </div>
+            </div>
+          </td>
+          <td data-label="Present">
+            <span class="stat-badge green" style="font-size:12px;font-weight:700;padding:4px 10px">${presentDays} Days</span>
+          </td>
+          <td data-label="Absent">
+            <span class="stat-badge ${absentDays > 0 ? 'red' : ''}" style="font-size:12px;font-weight:700;padding:4px 10px;${absentDays === 0 ? 'background:rgba(255,255,255,0.05);color:#94a3b8' : ''}">${absentDays} Days</span>
+          </td>
+          <td data-label="Late / Lunch Late">
+            ${lateCellHtml}
+          </td>
+          <td data-label="Projects Worked">
+            ${projCellHtml}
+          </td>
+          <td data-label="Shift Hours">
+            <strong style="color:#e2e8f0;font-family:'JetBrains Mono';font-size:12.5px">${fmtDuration(totalShiftMs)}</strong>
+          </td>
+          <td data-label="Month Pics">
+            <span style="font-size:12px;color:${empPhotosCount > 0 ? '#67e8f9' : '#64748b'};font-weight:600">📷 ${empPhotosCount}</span>
+          </td>
+        </tr>`;
+      }).join('');
+
+      // Update Summary KPI Strip & Clear Photos Button Count
+      const elP = document.getElementById('analytics-kpi-present');
+      if (elP) elP.textContent = kpiPresent;
+      const elA = document.getElementById('analytics-kpi-absent');
+      if (elA) elA.textContent = kpiAbsent;
+      const elL = document.getElementById('analytics-kpi-late');
+      if (elL) elL.textContent = kpiLate;
+      const elPh = document.getElementById('analytics-kpi-photos');
+      if (elPh) elPh.textContent = kpiPhotos;
+      const btnPh = document.getElementById('analytics-month-photo-count');
+      if (btnPh) btnPh.textContent = kpiPhotos;
+    }
+
+    function openAnalyticsLateModal(normEmpId) {
+      const data = window._analyticsBreakdownMap && window._analyticsBreakdownMap[normEmpId];
+      if (!data) return;
+      const titleEl = document.getElementById('analytics-late-modal-title');
+      const bodyEl = document.getElementById('analytics-late-modal-body');
+      if (titleEl) titleEl.textContent = `${data.member.name} — ${data.monthLabel} (${data.lateEntries.length} Late)`;
+      if (bodyEl) {
+        if (!data.lateEntries.length) {
+          bodyEl.innerHTML = `<div style="text-align:center;padding:30px;color:#34d399;font-weight:600">✓ Zero late check-ins or late lunches in ${data.monthLabel}.</div>`;
+        } else {
+          bodyEl.innerHTML = `
+            <div style="display:flex;flex-direction:column;gap:10px">
+              ${data.lateEntries.map(item => `
+                <div style="padding:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:8px;flex-wrap:wrap">
+                    <span class="stat-badge orange" style="font-size:11px;font-weight:700">${item.type}</span>
+                    <strong style="color:#fff;font-size:12.5px">📅 ${item.date}</strong>
+                  </div>
+                  <div style="font-size:12px;color:#cbd5e1;margin-bottom:4px">${item.detail}</div>
+                  <div style="font-size:12px;color:#fcd34d;background:rgba(0,0,0,0.25);padding:7px 10px;border-radius:6px;border-left:3px solid #f59e0b">
+                    <strong>Reason:</strong> ${item.reason}
+                  </div>
+                </div>
+              `).join('')}
+            </div>`;
+        }
+      }
+      openModal('admin-analytics-late-modal');
+    }
+
+    function openAnalyticsProjectsModal(normEmpId) {
+      const data = window._analyticsBreakdownMap && window._analyticsBreakdownMap[normEmpId];
+      if (!data) return;
+      const titleEl = document.getElementById('analytics-projects-modal-title');
+      const bodyEl = document.getElementById('analytics-projects-modal-body');
+      if (titleEl) titleEl.textContent = `${data.member.name} — Projects (${data.monthLabel})`;
+      if (bodyEl) {
+        if (!data.projectsList.length) {
+          bodyEl.innerHTML = `<div style="text-align:center;padding:30px;color:#94a3b8">No tracked project work recorded in ${data.monthLabel}.</div>`;
+        } else {
+          bodyEl.innerHTML = `
+            <div style="margin-bottom:12px;padding:10px 12px;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:8px;display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:#c4b5fd;font-weight:600">Total Billable Time (${data.monthLabel})</span>
+              <strong style="font-size:15px;color:#34d399;font-family:'JetBrains Mono'">${fmtDuration(data.totalProjMs)}</strong>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${data.projectsList.map(pr => `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px">
+                  <div>
+                    <strong style="color:#fff;font-size:13.5px;display:block">${pr.name}</strong>
+                    <span style="font-size:11.5px;color:#94a3b8">🏢 ${pr.client} • ${pr.sessionsCount} ${pr.sessionsCount === 1 ? 'session' : 'sessions'} • ${pr.status}</span>
+                  </div>
+                  <strong style="color:#67e8f9;font-size:14px;font-family:'JetBrains Mono';white-space:nowrap">${fmtDuration(pr.totalMs)}</strong>
+                </div>
+              `).join('')}
+            </div>`;
+        }
+      }
+      openModal('admin-analytics-projects-modal');
+    }
+
+    async function clearSelectedMonthPhotos() {
+      const picker = document.getElementById('analytics-month-picker');
+      const ym = (picker && picker.value) ? picker.value : getDefaultMonthStr(0);
+      const [yStr, mStr] = ym.split('-');
+      const targetYear = Number(yStr);
+      const targetMonthIdx = Number(mStr) - 1;
+      const monthLabel = `${CRM_MONTHS[targetMonthIdx] || ''} ${targetYear}`;
+
+      const allIds = [];
+      Object.values(window._analyticsBreakdownMap || {}).forEach(b => {
+        if (Array.isArray(b.empPhotoAttIds)) allIds.push(...b.empPhotoAttIds);
+      });
+
+      // Fallback scan directly on window._adminAttLogs in case of search filter
+      const matchingLogs = (window._adminAttLogs || []).filter(a =>
+        a && (a.photo_url || a.photoUrl) && doesDateBelongToMonth(a.date || a.check_in || a.created_at, targetYear, targetMonthIdx)
+      );
+
+      if (matchingLogs.length === 0) {
+        toast(`ℹ️ No check-in photos found for ${monthLabel}.`, 'info');
+        return;
+      }
+
+      if (!confirm(`Clear ${matchingLogs.length} check-in photo(s) for ${monthLabel}?\n\n✓ Attendance records (Present/Absent, Hours, Late Reasons) will NOT be deleted — ONLY photos will be removed.`)) {
+        return;
+      }
+
+      const idsToUpdate = matchingLogs.map(a => a.id).filter(Boolean);
+      if (window.sbClient && idsToUpdate.length > 0) {
+        try {
+          const { error } = await window.sbClient
+            .from('attendance_logs')
+            .update({ photo_url: null })
+            .in('id', idsToUpdate);
+          if (error) {
+            toast('⚠️ Cloud photo cleanup error: ' + error.message, 'error');
+            return;
+          }
+        } catch (err) {
+          toast('⚠️ Network error while clearing photos.', 'error');
+          return;
+        }
+      }
+
+      // Update local caches
+      (window._adminAttLogs || []).forEach(a => {
+        if (idsToUpdate.includes(a.id) || doesDateBelongToMonth(a.date || a.check_in || a.created_at, targetYear, targetMonthIdx)) {
+          a.photo_url = null;
+          a.photoUrl = null;
+        }
+      });
+
+      renderAdminMonthlyAnalytics();
+      renderAdminAttendanceTable();
+      renderAdminAttendanceHistory();
+      toast(`🧹 Cleared ${matchingLogs.length} photos for ${monthLabel}. Attendance records remain 100% safe!`, 'success');
+    }
+
+    function openDataResetModal() {
+      openModal('admin-data-reset-modal');
+    }
+
+    async function executeAdminDataReset() {
+      const clearAtt = document.getElementById('reset-chk-att')?.checked;
+      const clearTime = document.getElementById('reset-chk-time')?.checked;
+      const clearAct = document.getElementById('reset-chk-act')?.checked;
+      const clearProj = document.getElementById('reset-chk-proj')?.checked;
+
+      if (!clearAtt && !clearTime && !clearAct && !clearProj) {
+        toast('⚠️ Please select at least one data category to clear.', 'error');
+        return;
+      }
+
+      const targets = [];
+      if (clearAtt) targets.push('Attendance Logs');
+      if (clearTime) targets.push('Time Tracking Logs');
+      if (clearAct) targets.push('Activity Stream');
+      if (clearProj) targets.push('Projects / Deliverables');
+
+      if (!confirm(`Are you sure you want to permanently clear:\n• ${targets.join('\n• ')}\n\nTeam Specialists & Client Accounts will remain 100% SAFE.`)) {
+        return;
+      }
+
+      const btn = document.getElementById('btn-execute-data-reset');
+      if (btn) { btn.disabled = true; btn.textContent = 'Clearing...'; }
+
+      try {
+        if (window.sbClient) {
+          if (clearAtt) {
+            await window.sbClient.from('attendance_logs').delete().neq('id', '__none__');
+          }
+          if (clearTime) {
+            await window.sbClient.from('time_logs').delete().neq('id', '__none__');
+          }
+          if (clearAct) {
+            await window.sbClient.from('activity_logs').delete().neq('id', '__none__');
+          }
+          if (clearProj) {
+            await window.sbClient.from('projects').delete().neq('id', '__none__');
+          }
+        }
+
+        // Clear local state & cached attendance keys safely (keep team & clients)
+        const state = getCRMState();
+        if (clearAtt) {
+          window._adminAttLogs = [];
+          state.attendance = { status: 'out', log: [] };
+          try {
+            Object.keys(localStorage).forEach(k => {
+              if (k.startsWith('da_att_')) localStorage.removeItem(k);
+            });
+          } catch (e) {}
+        }
+        if (clearTime) {
+          window._adminTimeLogs = [];
+          state.timeLogs = [];
+          state.activeProjectTimer = null;
+        }
+        if (clearAct) {
+          window._adminActivities = [];
+          state.activityLog = [];
+        }
+        if (clearProj) {
+          state.projects = [];
+        }
+        saveCRMState(state);
+
+        closeModal('admin-data-reset-modal');
+        updateAdminKpis();
+        renderAdminEmployees();
+        renderAdminAttendanceTable();
+        renderAdminAttendanceHistory();
+        renderAdminProjectsTime();
+        renderLiveWorkAndCompletions();
+        renderAdminMonthlyAnalytics();
+        loadAdminActivities();
+
+        toast('🧹 Old data cleared! CRM is clean and ready for live operations.', 'success');
+      } catch (err) {
+        console.error('Data reset error:', err);
+        toast('⚠️ Error clearing data: ' + (err.message || err), 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🧹 Clear Selected Data'; }
       }
     }
 
