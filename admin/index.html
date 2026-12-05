@@ -1199,6 +1199,46 @@
       }
     }
   
+    /* Systematic Grid Table for Monthly Analytics */
+    .analytics-grid-table {
+      width: 100%;
+      border-collapse: collapse !important;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .analytics-grid-table thead th {
+      background: rgba(124, 58, 237, 0.14);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 13px 14px;
+      border-bottom: 1.5px solid rgba(124, 58, 237, 0.35);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .analytics-grid-table thead th:last-child {
+      border-right: none;
+    }
+    .analytics-grid-table tbody td {
+      padding: 13px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+      vertical-align: middle;
+    }
+    .analytics-grid-table tbody td:last-child {
+      border-right: none;
+    }
+    .analytics-grid-table tbody tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .analytics-grid-table tbody tr:hover {
+      background: rgba(124, 58, 237, 0.06);
+    }
+
     /* Select & Option dark styling fix */
     select,
     select.form-input,
@@ -1335,13 +1375,6 @@
           </div>
           <span class="nav-label">Team Specialists</span>
           <span class="nav-badge" id="admin-tab-emp-count">0</span>
-        </a>
-        <a href="javascript:void(0)" class="nav-item admin-tab-btn" id="tab-btn-attendance" onclick="switchAdminTab('attendance')">
-          <div class="nav-icon-box">
-            <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
-          </div>
-          <span class="nav-label">Attendance Register</span>
-          <span class="nav-badge" id="admin-tab-att-count">0</span>
         </a>
         <a href="javascript:void(0)" class="nav-item admin-tab-btn" id="tab-btn-timesheets" onclick="switchAdminTab('timesheets')">
           <div class="nav-icon-box">
@@ -1897,15 +1930,15 @@
           </div>
 
           <!-- Clean Per-Employee Monthly Table -->
-          <div class="card">
+          <div class="card" style="padding:0;overflow:hidden;border:1px solid rgba(255,255,255,0.1)">
             <div class="table-responsive">
-              <table class="admin-table">
+              <table class="admin-table analytics-grid-table">
                 <thead>
                   <tr>
                     <th>Specialist</th>
                     <th>Present</th>
                     <th>Absent</th>
-                    <th>Late / Lunch Late</th>
+                    <th>Late / Lunch Response</th>
                     <th>Projects Worked</th>
                     <th>Shift Hours</th>
                     <th>Month Pics</th>
@@ -2521,6 +2554,24 @@
       </div>
       <div class="modal-footer">
         <button class="btn-ghost" onclick="closeModal('admin-analytics-projects-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============= MONTHLY ANALYTICS: MONTH PHOTOS POPUP MODAL ============= -->
+  <div class="modal-overlay" id="admin-analytics-photos-modal" onclick="closeModalOutside(event,'admin-analytics-photos-modal')">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-tag" style="color:#67e8f9">CHECK-IN VERIFICATION SNAPSHOTS</span>
+          <h3 id="analytics-photos-modal-title">Month Photos</h3>
+        </div>
+        <button class="modal-close" onclick="closeModal('admin-analytics-photos-modal')">&#10005;</button>
+      </div>
+      <div class="modal-body" id="analytics-photos-modal-body" style="max-height:65vh;overflow-y:auto">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeModal('admin-analytics-photos-modal')">Close</button>
       </div>
     </div>
   </div>
@@ -4613,6 +4664,8 @@
         let totalShiftMs = 0;
         let empPhotosCount = 0;
         const lateEntries = []; // { type: 'Check-In Late' | 'Lunch Late', date, detail, reason }
+        const noLunchEntries = []; // { type: 'No Lunch Response', date, detail, reason }
+        const empPhotosList = []; // { date, time, photoUrl }
         const empPhotoAttIds = [];
 
         // Match all attendance logs for this employee in target month
@@ -4648,10 +4701,15 @@
               presentDays++;
 
               // Count photo if present
-              const hasPhoto = Boolean(matched.photo_url || matched.photoUrl);
-              if (hasPhoto) {
+              const photoUrlVal = matched.photo_url || matched.photoUrl || null;
+              if (photoUrlVal) {
                 empPhotosCount++;
                 if (matched.id) empPhotoAttIds.push(matched.id);
+                empPhotosList.push({
+                  date: dStr,
+                  time: matched.check_in ? fmt(matched.check_in) : '--:--',
+                  photoUrl: photoUrlVal
+                });
               }
 
               // Shift hours
@@ -4674,9 +4732,15 @@
                 }
               }
 
-              // Lunch Late?
+              // Lunch Late OR No Lunch Response?
               const reasonText = (matched.late_lunch_reason || matched.lateLunchReason || '').trim();
               const isLunchLate = Boolean(matched.is_lunch_late || matched.isLunchLate || (reasonText && !reasonText.startsWith('photo:')));
+              const hasLunchRecord = Boolean(
+                matched.lunch_start ||
+                matched.lunch_end ||
+                (matched.lunch_duration && matched.lunch_duration !== '0m' && matched.lunch_duration !== 'None') ||
+                rawSt === 'lunch'
+              );
               if (isLunchLate) {
                 const lDur = formatLunchDurationDisplay(matched.lunch_duration || matched.lunch, matched.lunch_start, matched.lunch_end, matched.status);
                 lateEntries.push({
@@ -4684,6 +4748,13 @@
                   date: dStr,
                   detail: `Lunch duration: ${lDur}`,
                   reason: reasonText || 'Exceeded 60m lunch limit or outside 1:30–3:00 PM schedule'
+                });
+              } else if (!hasLunchRecord && (!isToday || now.getHours() >= 15)) {
+                noLunchEntries.push({
+                  type: 'No Lunch Response',
+                  date: dStr,
+                  detail: `Present on shift (${matched.check_in ? fmt(matched.check_in) : 'Checked In'}) — Lunch Start/End never clicked`,
+                  reason: 'Lunch ka response nahi diya (Employee did not click Lunch)'
                 });
               }
             }
@@ -4747,7 +4818,7 @@
 
         kpiPresent += presentDays;
         kpiAbsent += absentDays;
-        kpiLate += lateEntries.length;
+        kpiLate += (lateEntries.length + noLunchEntries.length);
         kpiPhotos += empPhotosCount;
 
         window._analyticsBreakdownMap[normEmpId] = {
@@ -4757,25 +4828,43 @@
           presentDays,
           absentDays,
           lateEntries,
+          noLunchEntries,
           projectsList,
           totalProjMs,
           empPhotosCount,
+          empPhotosList,
           empPhotoAttIds
         };
 
         const initials = computeInitials(m.name);
 
-        const lateCellHtml = lateEntries.length > 0
-          ? `<button type="button" class="btn-small" onclick="openAnalyticsLateModal('${normEmpId}')" style="background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:#fbbf24;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px" title="Click to inspect late reasons">
-              ⚠️ ${lateEntries.length} Late <span style="font-size:10px;opacity:0.85">▾ Reasons</span>
-            </button>`
-          : `<span class="stat-badge green" style="font-size:11px;padding:3px 9px">✓ 0 Late</span>`;
+        let lateCellHtml = `<span class="stat-badge green" style="font-size:11px;padding:3px 9px">✓ On Time</span>`;
+        if (lateEntries.length > 0 || noLunchEntries.length > 0) {
+          let labelText = '';
+          if (lateEntries.length > 0 && noLunchEntries.length > 0) {
+            labelText = `⚠️ ${lateEntries.length} Late • 🚫 ${noLunchEntries.length} No Response`;
+          } else if (lateEntries.length > 0) {
+            labelText = `⚠️ ${lateEntries.length} Late <span style="font-size:10px;opacity:0.85">▾ Reasons</span>`;
+          } else {
+            labelText = `🚫 ${noLunchEntries.length} No Lunch Response`;
+          }
+          const isOnlyNoResp = lateEntries.length === 0 && noLunchEntries.length > 0;
+          lateCellHtml = `<button type="button" class="btn-small" onclick="openAnalyticsLateModal('${normEmpId}')" style="background:${isOnlyNoResp ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.16)'};border:1px solid ${isOnlyNoResp ? 'rgba(239,68,68,0.4)' : 'rgba(245,158,11,0.45)'};color:${isOnlyNoResp ? '#fca5a5' : '#fbbf24'};padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap" title="Click to inspect late reasons & no lunch response days">
+              ${labelText}
+            </button>`;
+        }
 
         const projCellHtml = projectsList.length > 0
-          ? `<button type="button" class="btn-small" onclick="openAnalyticsProjectsModal('${normEmpId}')" style="background:rgba(124,58,237,0.18);border:1px solid rgba(124,58,237,0.45);color:#c4b5fd;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px" title="Click to view projects and time spent">
+          ? `<button type="button" class="btn-small" onclick="openAnalyticsProjectsModal('${normEmpId}')" style="background:rgba(124,58,237,0.18);border:1px solid rgba(124,58,237,0.45);color:#c4b5fd;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap" title="Click to view projects and time spent">
               🚀 ${projectsList.length} ${projectsList.length === 1 ? 'Project' : 'Projects'} (${fmtDuration(totalProjMs)})
             </button>`
           : `<span style="font-size:11.5px;color:#64748b">— No Projects</span>`;
+
+        const picsCellHtml = empPhotosList.length > 0
+          ? `<button type="button" class="btn-small" onclick="openAnalyticsPhotosModal('${normEmpId}')" style="background:rgba(6,182,212,0.16);border:1px solid rgba(6,182,212,0.45);color:#67e8f9;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap" title="Click to view check-in photos with dates">
+              📷 ${empPhotosList.length} ${empPhotosList.length === 1 ? 'Pic' : 'Pics'} <span style="font-size:10px;opacity:0.85">▾ View</span>
+            </button>`
+          : `<span style="font-size:11.5px;color:#64748b">0 Pics</span>`;
 
         return `
         <tr>
@@ -4794,7 +4883,7 @@
           <td data-label="Absent">
             <span class="stat-badge ${absentDays > 0 ? 'red' : ''}" style="font-size:12px;font-weight:700;padding:4px 10px;${absentDays === 0 ? 'background:rgba(255,255,255,0.05);color:#94a3b8' : ''}">${absentDays} Days</span>
           </td>
-          <td data-label="Late / Lunch Late">
+          <td data-label="Late / Lunch Response">
             ${lateCellHtml}
           </td>
           <td data-label="Projects Worked">
@@ -4804,7 +4893,7 @@
             <strong style="color:#e2e8f0;font-family:'JetBrains Mono';font-size:12.5px">${fmtDuration(totalShiftMs)}</strong>
           </td>
           <td data-label="Month Pics">
-            <span style="font-size:12px;color:${empPhotosCount > 0 ? '#67e8f9' : '#64748b'};font-weight:600">📷 ${empPhotosCount}</span>
+            ${picsCellHtml}
           </td>
         </tr>`;
       }).join('');
@@ -4825,31 +4914,64 @@
     function openAnalyticsLateModal(normEmpId) {
       const data = window._analyticsBreakdownMap && window._analyticsBreakdownMap[normEmpId];
       if (!data) return;
+      const allItems = [...(data.lateEntries || []), ...(data.noLunchEntries || [])];
       const titleEl = document.getElementById('analytics-late-modal-title');
       const bodyEl = document.getElementById('analytics-late-modal-body');
-      if (titleEl) titleEl.textContent = `${data.member.name} — ${data.monthLabel} (${data.lateEntries.length} Late)`;
+      if (titleEl) titleEl.textContent = `${data.member.name} — ${data.monthLabel} (${allItems.length} Alerts)`;
       if (bodyEl) {
-        if (!data.lateEntries.length) {
-          bodyEl.innerHTML = `<div style="text-align:center;padding:30px;color:#34d399;font-weight:600">✓ Zero late check-ins or late lunches in ${data.monthLabel}.</div>`;
+        if (!allItems.length) {
+          bodyEl.innerHTML = `<div style="text-align:center;padding:30px;color:#34d399;font-weight:600">✓ Zero late check-ins, late lunches, or missing lunch responses in ${data.monthLabel}.</div>`;
         } else {
           bodyEl.innerHTML = `
             <div style="display:flex;flex-direction:column;gap:10px">
-              ${data.lateEntries.map(item => `
-                <div style="padding:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:10px">
+              ${allItems.map(item => {
+                const isNoResp = item.type === 'No Lunch Response';
+                return `
+                <div style="padding:12px;background:${isNoResp ? 'rgba(239,68,68,0.08)' : 'rgba(245,158,11,0.08)'};border:1px solid ${isNoResp ? 'rgba(239,68,68,0.35)' : 'rgba(245,158,11,0.3)'};border-radius:10px">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:8px;flex-wrap:wrap">
-                    <span class="stat-badge orange" style="font-size:11px;font-weight:700">${item.type}</span>
+                    <span class="stat-badge ${isNoResp ? 'red' : 'orange'}" style="font-size:11px;font-weight:700">${item.type}</span>
                     <strong style="color:#fff;font-size:12.5px">📅 ${item.date}</strong>
                   </div>
                   <div style="font-size:12px;color:#cbd5e1;margin-bottom:4px">${item.detail}</div>
-                  <div style="font-size:12px;color:#fcd34d;background:rgba(0,0,0,0.25);padding:7px 10px;border-radius:6px;border-left:3px solid #f59e0b">
-                    <strong>Reason:</strong> ${item.reason}
+                  <div style="font-size:12px;color:${isNoResp ? '#fca5a5' : '#fcd34d'};background:rgba(0,0,0,0.25);padding:7px 10px;border-radius:6px;border-left:3px solid ${isNoResp ? '#ef4444' : '#f59e0b'}">
+                    <strong>${isNoResp ? 'Status:' : 'Reason:'}</strong> ${item.reason}
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>`;
+        }
+      }
+      openModal('admin-analytics-late-modal');
+    }
+
+    function openAnalyticsPhotosModal(normEmpId) {
+      const data = window._analyticsBreakdownMap && window._analyticsBreakdownMap[normEmpId];
+      if (!data) return;
+      const titleEl = document.getElementById('analytics-photos-modal-title');
+      const bodyEl = document.getElementById('analytics-photos-modal-body');
+      const photos = data.empPhotosList || [];
+      if (titleEl) titleEl.textContent = `${data.member.name} — ${data.monthLabel} (${photos.length} Photos)`;
+      if (bodyEl) {
+        if (!photos.length) {
+          bodyEl.innerHTML = `<div style="text-align:center;padding:30px;color:#94a3b8">No check-in photos found for ${data.monthLabel}.</div>`;
+        } else {
+          const cleanName = String(data.member.name || '').replace(/'/g, "\\'");
+          const cleanRole = String(data.member.role || 'Specialist').replace(/'/g, "\\'");
+          bodyEl.innerHTML = `
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px">
+              ${photos.map(ph => `
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;cursor:pointer" onclick="openAdminPhotoPreview('${cleanName}', '${ph.photoUrl}', '${ph.time}', '${cleanRole}')">
+                  <img src="${ph.photoUrl}" alt="Check-in ${ph.date}" style="width:100%;height:130px;object-fit:cover;display:block;border-bottom:1px solid rgba(255,255,255,0.08)" />
+                  <div style="padding:8px 10px">
+                    <strong style="color:#fff;font-size:12px;display:block">📅 ${ph.date}</strong>
+                    <span style="color:#67e8f9;font-size:11px">🕐 Punch In: ${ph.time}</span>
                   </div>
                 </div>
               `).join('')}
             </div>`;
         }
       }
-      openModal('admin-analytics-late-modal');
+      openModal('admin-analytics-photos-modal');
     }
 
     function openAnalyticsProjectsModal(normEmpId) {
@@ -5489,14 +5611,7 @@
     
     function viewEmpInFullAttendance(empId) {
       closeModal('admin-emp-detail-modal');
-      switchNav('attendance');
-      switchAttendanceView('history');
-      setHistoryDatePreset('this_month');
-      const staffSel = document.getElementById('admin-att-history-staff-select');
-      if (staffSel) {
-        staffSel.value = String(empId).toLowerCase().replace(/[^a-z0-9]/g, '');
-        onHistoryStaffSelect(staffSel.value);
-      }
+      switchAdminTab('analytics');
     }
 
     function openAdminEmpDetail(id) {
@@ -5733,7 +5848,7 @@
             </div>
           </div>
           <button type="button" class="btn-small btn-secondary" onclick="viewEmpInFullAttendance('${m.id}')" style="font-size:11px;padding:4px 10px;display:flex;align-items:center;gap:4px">
-            🔍 View in Full Attendance Register
+            📊 View in Monthly Analytics
           </button>
         </div>
 
