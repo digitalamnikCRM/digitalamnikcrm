@@ -1495,7 +1495,7 @@
           </div>
 
           <!-- Card 2: Today's Attendance -->
-          <div class="admin-kpi-card emerald" onclick="switchAdminTab('attendance'); switchAttendanceView('today'); setAttFilter('present')" style="cursor:pointer" title="Click to view employees present today">
+          <div class="admin-kpi-card emerald" onclick="switchAdminTab('analytics')" style="cursor:pointer" title="Click to view monthly &amp; today's attendance">
             <div class="kpi-icon-box">🟢</div>
             <div class="kpi-info" style="flex:1">
               <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1508,9 +1508,9 @@
                   <span style="font-size:11.5px;color:#34d399">Present</span>
                 </div>
                 <span style="color:rgba(255,255,255,0.2)">/</span>
-                <div style="display:flex;align-items:baseline;gap:4px" onclick="event.stopPropagation();switchAdminTab('attendance'); switchAttendanceView('today'); setAttFilter('absent')">
-                  <strong class="kpi-val" id="admin-kpi-absent" style="font-size:20px;color:#f87171">0</strong>
-                  <span style="font-size:11.5px;color:#f87171">Absent</span>
+                <div style="display:flex;align-items:baseline;gap:4px">
+                  <strong class="kpi-val" id="admin-kpi-absent" style="font-size:20px;color:#fbbf24">0</strong>
+                  <span id="admin-kpi-absent-label" style="font-size:11.5px;color:#fbbf24">Pending</span>
                 </div>
               </div>
               <span class="kpi-sub" style="font-size:11.5px;color:#94a3b8;margin-top:2px">Daily verified check-ins</span>
@@ -4388,9 +4388,10 @@
       const tabEmp = document.getElementById('admin-tab-emp-count');
       if (tabEmp) tabEmp.textContent = staffList.length;
 
-      // 3. Today's Attendance breakdown
+      // 3. Today's Attendance breakdown (Before 7:00 PM = Pending, After 7:00 PM = Absent)
+      const isAfterShiftDeadline = (new Date().getHours() >= 19);
       let presentCount = 0;
-      let absentCount = 0;
+      let notPunchedCount = 0;
       let inStudioCount = 0;
 
       staffList.forEach(m => {
@@ -4399,18 +4400,27 @@
           presentCount++;
           if (todayAtt.status === 'in') inStudioCount++;
         } else {
-          absentCount++;
+          notPunchedCount++;
         }
       });
 
+      const pendingOrAbsentWord = isAfterShiftDeadline ? 'Absent' : 'Pending';
       const kpiTeamActive = document.getElementById('admin-kpi-team-active');
       if (kpiTeamActive) {
-        kpiTeamActive.textContent = `${presentCount} Present • ${absentCount} Absent`;
+        kpiTeamActive.textContent = `${presentCount} Present • ${notPunchedCount} ${pendingOrAbsentWord}`;
       }
       const kpiPresent = document.getElementById('admin-kpi-present');
       if (kpiPresent) kpiPresent.textContent = presentCount;
       const kpiAbsent = document.getElementById('admin-kpi-absent');
-      if (kpiAbsent) kpiAbsent.textContent = absentCount;
+      const kpiAbsentLabel = document.getElementById('admin-kpi-absent-label');
+      if (kpiAbsent) {
+        kpiAbsent.textContent = notPunchedCount;
+        kpiAbsent.style.color = isAfterShiftDeadline ? '#f87171' : '#fbbf24';
+      }
+      if (kpiAbsentLabel) {
+        kpiAbsentLabel.textContent = pendingOrAbsentWord;
+        kpiAbsentLabel.style.color = isAfterShiftDeadline ? '#f87171' : '#fbbf24';
+      }
 
       // 4. Working Live Now
       let liveActiveCount = 0;
@@ -4696,8 +4706,11 @@
 
           if (matched) {
             const rawSt = String(matched.status || '').toLowerCase();
+            const crmLiveStartTs = new Date(2026, 11, 7).getTime();
             if (rawSt === 'absent') {
-              absentDays++;
+              if (dayOfWeek !== 0 && dayTs >= crmLiveStartTs) {
+                absentDays++;
+              }
             } else if (rawSt !== 'off') {
               presentDays++;
 
@@ -5436,8 +5449,10 @@
           attBadgeHtml = `<span class="stat-badge orange" style="background:rgba(245,158,11,0.15);color:#fcd34d;border:1px solid rgba(245,158,11,0.3);font-size:11px;padding:2px 8px">🟡 On Lunch</span>`;
         } else if (isPresent) {
           attBadgeHtml = `<span class="stat-badge green" style="font-size:11px;padding:2px 8px">● Present Today</span>`;
-        } else {
+        } else if (new Date().getHours() >= 19) {
           attBadgeHtml = `<span class="stat-badge red" style="background:rgba(239,68,68,0.15);color:#fca5a5;border:1px solid rgba(239,68,68,0.3);font-size:11px;padding:2px 8px">● Absent</span>`;
+        } else {
+          attBadgeHtml = `<span class="stat-badge orange" style="background:rgba(245,158,11,0.15);color:#fcd34d;border:1px solid rgba(245,158,11,0.3);font-size:11px;padding:2px 8px">⏳ Pending</span>`;
         }
 
         // Activity: Working, On Lunch, Check Out
