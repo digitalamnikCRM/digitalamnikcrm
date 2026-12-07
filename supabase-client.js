@@ -550,19 +550,29 @@ const SupabaseData = {
             if ((st.attendance.status === 'in' || st.attendance.status === 'lunch') && typeof startAttElapsed === 'function') {
               startAttElapsed();
             }
+          } else if (myTodayAtt && myTodayAtt.status === 'absent') {
+            if (!st.attendance) st.attendance = {};
+            st.attendance.status = 'absent';
+            st.attendance.checkInTime = null;
+            if (typeof syncAttendanceUI === 'function') syncAttendanceUI();
+            if (typeof renderAttLog === 'function') renderAttLog();
           } else {
-            // No record for today in cloud: if local attendance has a previous day checkIn, reset it
-            if (st.attendance && st.attendance.checkInTime && !isSameCalendarDay(st.attendance.checkInTime, Date.now())) {
-              console.log(`🌅 Resetting stale previous-day shift in local attendance state for ${loggedId || loggedName}`);
-              st.attendance.status = 'out';
-              st.attendance.checkInTime = null;
-              st.attendance.lunchStartTime = null;
-              st.attendance.lunchEndTime = null;
-              st.attendance.checkOutTime = null;
-              st.attendance.photoUrl = null;
-              st.attendance.lateLunchReason = null;
-              if (typeof syncAttendanceUI === 'function') syncAttendanceUI();
-              if (typeof renderAttLog === 'function') renderAttLog();
+            // No record for today in cloud: reset any stale previous-day attendance state (including 'absent' or 'done')
+            if (st.attendance && (st.attendance.status !== 'out' || st.attendance.checkInTime)) {
+              const isStillToday = st.attendance.checkInTime && isSameCalendarDay(st.attendance.checkInTime, Date.now());
+              if (!isStillToday) {
+                console.log(`🌅 Resetting stale previous-day shift in local attendance state for ${loggedId || loggedName}`);
+                st.attendance.status = 'out';
+                st.attendance.checkInTime = null;
+                st.attendance.lunchStartTime = null;
+                st.attendance.lunchEndTime = null;
+                st.attendance.checkOutTime = null;
+                st.attendance.photoUrl = null;
+                st.attendance.lateLunchReason = null;
+                if (typeof save === 'function') save();
+                if (typeof syncAttendanceUI === 'function') syncAttendanceUI();
+                if (typeof renderAttLog === 'function') renderAttLog();
+              }
             }
           }
         }

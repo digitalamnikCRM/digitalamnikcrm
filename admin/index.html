@@ -3307,7 +3307,8 @@
     }
 
     async function checkAdminAutoAbsentEvaluation() {
-      if (new Date().getHours() < 19) return;
+      const nowD = new Date();
+      if (nowD.getDay() === 0 || nowD.getHours() < 19) return;
       const state = getCRMState();
       const staff = (state.team || []).filter(m => !m.isFounder && (m.id && m.id.toLowerCase().replace(/[^a-z0-9]/g, '') !== 'emp000'));
       const attLogs = window._adminAttLogs || [];

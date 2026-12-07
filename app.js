@@ -154,8 +154,8 @@ function isSameCalendarDay(t1, t2) {
   const d2 = parseSafeDate(t2 || Date.now());
   if (!d1 || !d2) return false;
   return d1.getFullYear() === d2.getFullYear() &&
-         d1.getMonth() === d2.getMonth() &&
-         d1.getDate() === d2.getDate();
+    d1.getMonth() === d2.getMonth() &&
+    d1.getDate() === d2.getDate();
 }
 
 function fmtDate(ts) {
@@ -290,7 +290,7 @@ function save() {
     } else {
       localStorage.removeItem(`da_active_timer_${curEmpId}`);
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function load() {
@@ -304,7 +304,7 @@ function load() {
   }
   try {
     const data = JSON.parse(raw);
-    
+
     // Clean Real Clients (Strip any legacy mock clients)
     if (Array.isArray(data.clients)) {
       STATE.clients = data.clients.filter(c =>
@@ -411,7 +411,7 @@ function load() {
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     if (data.attendance) {
       STATE.attendance.status = data.attendance.status || 'out';
@@ -441,7 +441,7 @@ function load() {
                   savedEmpAtt = rawVal;
                   break;
                 }
-              } catch (err) {}
+              } catch (err) { }
             }
           }
         }
@@ -457,9 +457,10 @@ function load() {
           STATE.attendance.lateLunchReason = parsedAtt.lateLunchReason || null;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // Verify restored attendance belongs strictly to TODAY
+    const todayDateStr = fmtDate(Date.now());
     const isTodaySession = STATE.attendance.checkInTime && isSameCalendarDay(STATE.attendance.checkInTime, Date.now());
     if (STATE.attendance.checkInTime && !isTodaySession) {
       console.log('🌅 New calendar day detected in load()! Archiving past session and resetting active attendance.');
@@ -485,6 +486,17 @@ function load() {
       STATE.attendance.checkOutTime = null;
       STATE.attendance.photoUrl = null;
       STATE.attendance.lateLunchReason = null;
+    } else if (!STATE.attendance.checkInTime && STATE.attendance.status && STATE.attendance.status !== 'out') {
+      // Stale status (e.g. 'absent' or 'done' from previous day without checkInTime) -> reset for today!
+      if (STATE.attendance.date !== todayDateStr) {
+        console.log('🌅 Resetting stale non-today attendance status:', STATE.attendance.status);
+        STATE.attendance.status = 'out';
+        STATE.attendance.lunchStartTime = null;
+        STATE.attendance.lunchEndTime = null;
+        STATE.attendance.checkOutTime = null;
+        STATE.attendance.photoUrl = null;
+        STATE.attendance.lateLunchReason = null;
+      }
     }
   } catch (e) {
     console.warn('Storage parse error, resetting clean:', e);
@@ -645,10 +657,10 @@ function handleEmployeeAvatarChange(e) {
   }
 
   const reader = new FileReader();
-  reader.onload = function(evt) {
+  reader.onload = function (evt) {
     const rawData = evt.target.result;
     const img = new Image();
-    img.onload = function() {
+    img.onload = function () {
       const maxDim = 220;
       let w = img.width;
       let h = img.height;
@@ -709,8 +721,8 @@ function removeEmployeeAvatar() {
 }
 
 function openEmployeeProfileModal() {
-  const emp = (typeof STATE !== 'undefined' && STATE && STATE.employee) 
-    ? STATE.employee 
+  const emp = (typeof STATE !== 'undefined' && STATE && STATE.employee)
+    ? STATE.employee
     : { id: 'emp001', name: 'Team Member', role: 'Video Editor' };
   const nameInput = document.getElementById('emp-profile-name-input');
   const roleInput = document.getElementById('emp-profile-role-input');
@@ -793,7 +805,7 @@ async function saveEmployeeProfile() {
 
   const rawId = String(STATE.employee.id || 'emp001').trim();
   const cleanId = rawId.toLowerCase().replace(/[^a-z0-9]/g, '');
-  
+
   STATE.employee.name = newName;
   if (newRole) {
     STATE.employee.role = newRole;
@@ -818,7 +830,7 @@ async function saveEmployeeProfile() {
       try {
         localStorage.removeItem('da_emp_avatar_' + cleanId);
         localStorage.removeItem('da_emp_avatar_' + rawId.toLowerCase());
-      } catch (e) {}
+      } catch (e) { }
     }
   }
 
@@ -846,10 +858,10 @@ async function saveEmployeeProfile() {
   try {
     localStorage.setItem('da_crm_emp_name', newName);
     localStorage.setItem('da_crm_emp_role', newRole);
-  } catch (e) {}
+  } catch (e) { }
 
   if (typeof saveCRMState === 'function') {
-    try { saveCRMState(STATE); } catch (e) {}
+    try { saveCRMState(STATE); } catch (e) { }
   }
   syncProfileUI();
   updateDashCounts();
@@ -864,7 +876,7 @@ async function saveEmployeeProfile() {
       if (_pendingProfilePic !== undefined) {
         updateData.photo_url = _pendingProfilePic || null;
       }
-      
+
       // Update by cleanId
       let res = await window.sbClient
         .from('team_members')
@@ -945,15 +957,15 @@ function isProjectAssignedTo(p, emp) {
 
   // 1. Direct ID match (e.g. "emp003")
   const matchId = (empId && assignedArr.some(a => a.replace(/[^a-z0-9]/g, '') === empId)) ||
-                  (empId && assignedToStr.replace(/[^a-z0-9]/g, '').includes(empId));
+    (empId && assignedToStr.replace(/[^a-z0-9]/g, '').includes(empId));
 
   // 2. Direct Name match (case-insensitive)
   const matchName = (empName && assignedArr.some(a => a === empName || (a.length > 2 && (empName.includes(a) || a.includes(empName))))) ||
-                    (empName && (assignedToStr.includes(empName) || (empName.length > 2 && assignedToStr.includes(empName))));
+    (empName && (assignedToStr.includes(empName) || (empName.length > 2 && assignedToStr.includes(empName))));
 
   // 3. Creator of the task
   const isCreator = (p.createdBy && empName && p.createdBy.toLowerCase().trim() === empName) ||
-                    (p.creatorId && empId && p.creatorId.toLowerCase().replace(/[^a-z0-9]/g, '') === empId);
+    (p.creatorId && empId && p.creatorId.toLowerCase().replace(/[^a-z0-9]/g, '') === empId);
 
   return Boolean(matchId || matchName || isCreator);
 }
@@ -971,7 +983,7 @@ function checkEmployeeLogin() {
     try {
       const raw = localStorage.getItem('da_logged_in_emp_data');
       if (raw) cachedEmp = JSON.parse(raw);
-    } catch (e) {}
+    } catch (e) { }
 
     const member = (STATE.team || []).find(m => (m.id || '').toLowerCase().replace(/[^a-z0-9]/g, '') === normId);
 
@@ -1182,7 +1194,7 @@ async function handleEmployeeLogin(e) {
                 savedMemberAtt = rawVal;
                 break;
               }
-            } catch (err) {}
+            } catch (err) { }
           }
         }
       }
@@ -1198,7 +1210,7 @@ async function handleEmployeeLogin(e) {
         STATE.attendance.lateLunchReason = parsed.lateLunchReason || null;
       }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   save();
   const overlay = document.getElementById('emp-login-overlay');
@@ -1558,13 +1570,13 @@ function rotateQuote() {
   const pool = (typeof HOURLY_QUOTES !== 'undefined' && Array.isArray(HOURLY_QUOTES) && HOURLY_QUOTES.length > 0)
     ? HOURLY_QUOTES
     : [
-        { t: "Discipline is choosing between what you want now and what you want most.", a: "Discipline Law" },
-        { t: "Focus on being productive instead of busy.", a: "Tim Ferriss" },
-        { t: "Discipline equals freedom. Own your day before it owns you.", a: "Jocko Willink" },
-        { t: "Don't stop when you're tired. Stop when the deliverable is done.", a: "David Goggins" },
-        { t: "You do not rise to your goals; you fall to your systems.", a: "James Clear" },
-        { t: "Work hard in silence, let your finished projects make the noise.", a: "Workplace Axiom" }
-      ];
+      { t: "Discipline is choosing between what you want now and what you want most.", a: "Discipline Law" },
+      { t: "Focus on being productive instead of busy.", a: "Tim Ferriss" },
+      { t: "Discipline equals freedom. Own your day before it owns you.", a: "Jocko Willink" },
+      { t: "Don't stop when you're tired. Stop when the deliverable is done.", a: "David Goggins" },
+      { t: "You do not rise to your goals; you fall to your systems.", a: "James Clear" },
+      { t: "Work hard in silence, let your finished projects make the noise.", a: "Workplace Axiom" }
+    ];
 
   if (_quoteIndex === -1) {
     // Pick initial quote based on 30-minute time slice
@@ -1866,7 +1878,7 @@ function evaluateAutoCheckout() {
         employeeName: STATE.employee?.name,
         date: shiftDateStr,
         checkIn: fmt(checkInTime),
-        lunch: lunchMs > 0 ? `${Math.round(lunchMs/60000)}m` : 'None',
+        lunch: lunchMs > 0 ? `${Math.round(lunchMs / 60000)}m` : 'None',
         checkOut: fmt(effectiveCheckOut),
         workHrs: durationStr,
         status: 'done',
@@ -1910,7 +1922,7 @@ function resetTodayShift() {
 
   try {
     localStorage.removeItem(`da_att_${normEmpId}_${todayDateStr}`);
-  } catch (e) {}
+  } catch (e) { }
 
   if (Array.isArray(STATE.attendance.log)) {
     STATE.attendance.log = STATE.attendance.log.filter(l => !(l.date === todayDateStr && (l.employeeId === empId || l.employee_id === empId)));
@@ -2395,14 +2407,14 @@ function renderAttLog() {
   const currentEmpId = String(STATE.employee?.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const currentEmpName = String(STATE.employee?.name || '').toLowerCase().trim();
   const allLogs = Array.isArray(STATE.attendance.log) ? STATE.attendance.log : [];
-  
+
   // Filter for current employee so records are personal & accurate
-  const myLogs = currentEmpId 
+  const myLogs = currentEmpId
     ? allLogs.filter(r => {
-        const rId = String(r.employeeId || r.employee_id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const rName = String(r.employeeName || r.employee_name || '').toLowerCase().trim();
-        return !rId || rId === currentEmpId || (currentEmpName && rName === currentEmpName);
-      })
+      const rId = String(r.employeeId || r.employee_id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const rName = String(r.employeeName || r.employee_name || '').toLowerCase().trim();
+      return !rId || rId === currentEmpId || (currentEmpName && rName === currentEmpName);
+    })
     : allLogs;
 
   // Clean attendance register for THIS MONTH (Day 1 to today)
@@ -2559,7 +2571,7 @@ function renderAttLog() {
         }
       }
     }
-    
+
     let lateCheckInBadge = "";
     const ciVal = (typeof rawCI === "string" && /^\d+$/.test(rawCI.trim())) ? Number(rawCI.trim()) : rawCI;
     const isLateFlag = r.isLate || r.is_late;
@@ -2586,7 +2598,7 @@ function renderAttLog() {
         }
       }
     }
-    
+
     // Format lunch duration in hours and minutes
     const lunchDurFormatted = formatLunchDurationDisplay(r.lunch || r.lunchDuration, r.lunchStart || r.lunchStartTime, r.lunchEnd || r.lunchEndTime, r.status);
     const reasonText = r.lateLunchReason || r.late_lunch_reason || '';
@@ -2602,7 +2614,7 @@ function renderAttLog() {
       projectsHtml = '<div style="font-size:11.5px">' +
         '<strong style="color:#a78bfa">' + projList.length + ' Project' + (projList.length > 1 ? 's' : '') + ':</strong> ' +
         '<span style="color:#cbd5e1">' + projList.map(p => (typeof p === 'object' ? (p.name + ' (' + (p.durationStr || 'tracked') + ')') : p)).join(', ') + '</span>' +
-      '</div>';
+        '</div>';
     } else if (r.tasksSummary || r.tasks_summary) {
       projectsHtml = '<span style="font-size:11.5px;color:#cbd5e1">' + (r.tasksSummary || r.tasks_summary) + '</span>';
     }
@@ -2629,23 +2641,23 @@ function renderAttLog() {
     return '<tr>' +
       '<td data-label="Date"><strong>' + (r.date || fmtDate(Date.now())) + '</strong></td>' +
       '<td data-label="Check In">' +
-        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
-          '<strong>' + checkInStr + '</strong>' + lateCheckInBadge +
-          (r.photoUrl ? ' <span title="Selfie photo verified" style="cursor:pointer;font-size:12px">📷</span>' : '') +
-        '</div>' +
+      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+      '<strong>' + checkInStr + '</strong>' + lateCheckInBadge +
+      (r.photoUrl ? ' <span title="Selfie photo verified" style="cursor:pointer;font-size:12px">📷</span>' : '') +
+      '</div>' +
       '</td>' +
       '<td data-label="Lunch Time">' +
-        '<div style="display:inline-flex;align-items:center;gap:4px">' +
-          '<strong style="color:#fcd34d">' + lunchDurFormatted + '</strong>' +
-          (isLunchLateFlag ? ' <span style="font-size:9.5px;color:#f59e0b;font-weight:700;background:rgba(245,158,11,0.15);padding:1px 5px;border-radius:4px" title="Exceeded 60m or outside schedule">&#9200; Late Lunch</span>' : '') +
-        '</div>' +
-        (reasonText ? '<div style="font-size:10px;color:var(--amber-400);margin-top:2px" title="Protocol Justification: ' + reasonText + '">&#9200; ' + reasonText + '</div>' : '') +
+      '<div style="display:inline-flex;align-items:center;gap:4px">' +
+      '<strong style="color:#fcd34d">' + lunchDurFormatted + '</strong>' +
+      (isLunchLateFlag ? ' <span style="font-size:9.5px;color:#f59e0b;font-weight:700;background:rgba(245,158,11,0.15);padding:1px 5px;border-radius:4px" title="Exceeded 60m or outside schedule">&#9200; Late Lunch</span>' : '') +
+      '</div>' +
+      (reasonText ? '<div style="font-size:10px;color:var(--amber-400);margin-top:2px" title="Protocol Justification: ' + reasonText + '">&#9200; ' + reasonText + '</div>' : '') +
       '</td>' +
       '<td data-label="Projects Worked">' + projectsHtml + '</td>' +
       '<td data-label="Check Out"><span>' + checkOutStr + '</span></td>' +
       '<td data-label="Effective Hours">' + workHrsBadge + '</td>' +
       '<td data-label="Status">' + statusBadge + '</td>' +
-    '</tr>';
+      '</tr>';
   }).join('');
 }
 function clearAttLog() {
@@ -2689,7 +2701,7 @@ function renderProjectAssignOptions(existingAssigned = []) {
 
   // MANAGER / OWNER VIEW: Full agency delegation roster with single-specialist selection
   const staff = (STATE.team || []);
-  
+
   // Single selected assignee resolution
   let currentTarget = '';
   if (Array.isArray(existingAssigned) && existingAssigned.length > 0) {
@@ -2700,7 +2712,7 @@ function renderProjectAssignOptions(existingAssigned = []) {
 
   // All team members as selectable employee options
   const employeeOptions = [];
-  
+
   // Current user option
   employeeOptions.push({
     id: STATE.employee?.id || 'emp000',
@@ -2724,7 +2736,7 @@ function renderProjectAssignOptions(existingAssigned = []) {
   });
 
   // Match existing or default to first/specified
-  let matchedEmp = employeeOptions.find(opt => 
+  let matchedEmp = employeeOptions.find(opt =>
     currentTarget && (
       opt.name.toLowerCase() === currentTarget.toLowerCase() ||
       opt.id.toLowerCase() === currentTarget.toLowerCase() ||
@@ -2746,14 +2758,14 @@ function renderProjectAssignOptions(existingAssigned = []) {
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px" id="assign-chips-wrap">
       ${employeeOptions.map(opt => {
-        const isSelected = (opt.name === selectedName);
-        return `
+    const isSelected = (opt.name === selectedName);
+    return `
           <button type="button" class="assign-chip ${isSelected ? 'selected' : ''}" data-name="${opt.name}" data-id="${opt.id}" onclick="selectSingleProjectAssignee(this)">
             <span class="assign-radio-dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid ${isSelected ? '#c084fc' : '#64748b'};background:${isSelected ? '#a855f7' : 'transparent'};margin-right:6px;flex-shrink:0"></span>
             <span>${opt.label}</span>
           </button>
         `;
-      }).join('')}
+  }).join('')}
     </div>
   `;
 }
@@ -3320,7 +3332,7 @@ function clearAllProjects() {
   toast('All deliverables cleared!', 'info');
 }
 
-function populateTimerSelect() {}
+function populateTimerSelect() { }
 
 // ========================
 // INLINE PROJECT WORK TIMER (GREEN START / RED STOP)
@@ -3334,7 +3346,7 @@ function quickCompleteProject(id, e) {
 
   const isAssigned = isProjectAssignedTo(p, STATE.employee);
   const isOriginalWorker = (p.acceptedBy && p.acceptedBy === STATE.employee.name) ||
-                           (p.completedBy && p.completedBy === STATE.employee.name);
+    (p.completedBy && p.completedBy === STATE.employee.name);
   const isMgr = isManagerRole();
   if (!isAssigned && !isOriginalWorker && !isMgr) {
     const assignedWho = p.assignedTo || (Array.isArray(p.assigned) ? p.assigned.join(', ') : 'another specialist');
@@ -3384,7 +3396,7 @@ function reopenProject(id) {
   if (!p) return;
   const isMgr = isManagerRole();
   const isOriginalWorker = (p.acceptedBy && p.acceptedBy === STATE.employee.name) ||
-                           (p.completedBy && p.completedBy === STATE.employee.name);
+    (p.completedBy && p.completedBy === STATE.employee.name);
   if (!isMgr && !isProjectAssignedTo(p, STATE.employee) && !isOriginalWorker) {
     toast('⚠️ Access Denied: Only assigned specialist or Founder can reopen this deliverable.', 'error');
     return;
@@ -3418,7 +3430,7 @@ function startProjectChanges(id, e) {
 
   const isAssigned = isProjectAssignedTo(p, STATE.employee);
   const isOriginalWorker = (p.acceptedBy && p.acceptedBy === STATE.employee.name) ||
-                           (p.completedBy && p.completedBy === STATE.employee.name);
+    (p.completedBy && p.completedBy === STATE.employee.name);
   const isMgr = isManagerRole();
 
   if (!isAssigned && !isOriginalWorker && !isMgr) {
@@ -3570,7 +3582,7 @@ function startProjectWork(id) {
   // 2. Strict Security: Specialists cannot start other specialists' deliverables
   const isAssigned = isProjectAssignedTo(proj, STATE.employee);
   const isOriginalWorker = (proj.acceptedBy && proj.acceptedBy === STATE.employee.name) ||
-                           (proj.completedBy && proj.completedBy === STATE.employee.name);
+    (proj.completedBy && proj.completedBy === STATE.employee.name);
   const isMgr = isManagerRole();
   if (!isAssigned && !isOriginalWorker && !isMgr) {
     const assignedWho = proj.assignedTo || (Array.isArray(proj.assigned) ? proj.assigned.join(', ') : 'another specialist');
@@ -3813,7 +3825,7 @@ function handleCalendarFileSelect(input) {
   }
 
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     _selectedCalendarFile = {
       name: file.name,
       sizeStr: Math.round(file.size / 1024) + ' KB',
@@ -4289,7 +4301,7 @@ function renderAdminEmployees() {
   if (!grid) return;
 
   const search = (document.getElementById('admin-emp-search')?.value || '').toLowerCase();
-  
+
   // Only display HIRED STAFF in roster (Founder Amaan Khan is Executive Owner)
   let list = (STATE.team || []).filter(m => !m.isFounder && m.id !== 'EMP-000');
 
@@ -4652,7 +4664,7 @@ function stopCurrentSound() {
     try {
       if (node.stop) node.stop();
       if (node.disconnect) node.disconnect();
-    } catch (e) {}
+    } catch (e) { }
   });
   _activeSoundNodes = [];
 }
@@ -4741,7 +4753,7 @@ function startSoundEngine(type) {
         dGain.connect(soundGain);
         drop.start();
         drop.stop(ctx.currentTime + 0.1);
-      } catch (e) {}
+      } catch (e) { }
     }, 240);
     _activeSoundIntervals.push(dropTimer);
 
@@ -4815,7 +4827,7 @@ function startSoundEngine(type) {
         pGain.connect(soundGain);
         osc.start();
         osc.stop(ctx.currentTime + 1.9);
-      } catch (e) {}
+      } catch (e) { }
     }, 3200);
     _activeSoundIntervals.push(pianoTimer);
 
@@ -4833,7 +4845,7 @@ function startSoundEngine(type) {
         cGain.connect(soundGain);
         chime.start();
         chime.stop(ctx.currentTime + 0.4);
-      } catch (e) {}
+      } catch (e) { }
     }, 4800);
     _activeSoundIntervals.push(chimeTimer);
 
@@ -4947,7 +4959,7 @@ function startSoundEngine(type) {
         bGain.connect(soundGain);
         bird.start();
         bird.stop(ctx.currentTime + 0.2);
-      } catch (e) {}
+      } catch (e) { }
     }, 4200);
     _activeSoundIntervals.push(birdTimer);
 
@@ -5020,7 +5032,7 @@ function startSoundEngine(type) {
           pGain.connect(soundGain);
           pop.start(ctx.currentTime + delay);
         }
-      } catch (e) {}
+      } catch (e) { }
     }, 180);
     _activeSoundIntervals.push(crackleTimer);
 
@@ -5095,7 +5107,7 @@ function toggleAmbientAudio() {
   const select = document.getElementById('focus-sound-select');
 
   // Clear any legacy volume constraints
-  try { localStorage.removeItem('da_focus_vol'); } catch (e) {}
+  try { localStorage.removeItem('da_focus_vol'); } catch (e) { }
 
   if (!STATE.audioPlaying) {
     try {
@@ -5263,7 +5275,7 @@ function renderActivity() {
     const aDateStr = a.date || fmtDate(a.time);
     if (aDateStr !== todayDateStr) return false;
     if (isMgr) return true; // Founder/Manager sees entire audit log
-    
+
     // Regular specialists only see their own activities or general system notes
     const txt = (a.text || '').toLowerCase();
     const otherMembers = (STATE.team || []).filter(m => m.name && m.name.trim().toLowerCase() !== curEmpName);
@@ -5362,7 +5374,8 @@ function init() {
   }
 
   // Clear any legacy focus volume restrictions
-  try { localStorage.removeItem('da_focus_vol'); } catch (e) {}
+  try { localStorage.removeItem('da_focus_vol'); } catch (e) { }
+
 
   rotateQuote(false);
 
