@@ -4839,7 +4839,9 @@
 
         const initials = computeInitials(m.name);
 
-        let lateCellHtml = `<span class="stat-badge green" style="font-size:11px;padding:3px 9px">✓ On Time</span>`;
+        let lateCellHtml = presentDays > 0
+          ? `<span class="stat-badge green" style="font-size:11px;padding:3px 9px">✓ On Time</span>`
+          : `<span style="font-size:11.5px;color:#64748b">— Not Checked In</span>`;
         if (lateEntries.length > 0 || noLunchEntries.length > 0) {
           let labelText = '';
           if (lateEntries.length > 0 && noLunchEntries.length > 0) {
@@ -4879,10 +4881,10 @@
             </div>
           </td>
           <td data-label="Present">
-            <span class="stat-badge green" style="font-size:12px;font-weight:700;padding:4px 10px">${presentDays} Days</span>
+            <span class="stat-badge green" style="font-size:12px;font-weight:700;padding:4px 10px">${presentDays} ${presentDays === 1 ? 'Day' : 'Days'}</span>
           </td>
           <td data-label="Absent">
-            <span class="stat-badge ${absentDays > 0 ? 'red' : ''}" style="font-size:12px;font-weight:700;padding:4px 10px;${absentDays === 0 ? 'background:rgba(255,255,255,0.05);color:#94a3b8' : ''}">${absentDays} Days</span>
+            <span class="stat-badge ${absentDays > 0 ? 'red' : ''}" style="font-size:12px;font-weight:700;padding:4px 10px;${absentDays === 0 ? 'background:rgba(255,255,255,0.05);color:#94a3b8' : ''}">${absentDays} ${absentDays === 1 ? 'Day' : 'Days'}</span>
           </td>
           <td data-label="Late / Lunch Response">
             ${lateCellHtml}
