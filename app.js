@@ -277,6 +277,7 @@ function save() {
       lunchEndTime: STATE.attendance.lunchEndTime,
       checkOutTime: STATE.attendance.checkOutTime,
       lateLunchReason: STATE.attendance.lateLunchReason,
+      pausedProjectForLunch: STATE.attendance.pausedProjectForLunch || null,
       log: STATE.attendance.log,
     },
   };
@@ -420,6 +421,7 @@ function load() {
       STATE.attendance.lunchEndTime = data.attendance.lunchEndTime;
       STATE.attendance.checkOutTime = data.attendance.checkOutTime;
       STATE.attendance.lateLunchReason = data.attendance.lateLunchReason || null;
+      STATE.attendance.pausedProjectForLunch = data.attendance.pausedProjectForLunch || null;
       STATE.attendance.log = data.attendance.log || [];
     }
 
@@ -455,6 +457,7 @@ function load() {
           STATE.attendance.lunchEndTime = parsedAtt.lunchEndTime;
           STATE.attendance.checkOutTime = parsedAtt.checkOutTime;
           STATE.attendance.lateLunchReason = parsedAtt.lateLunchReason || null;
+          STATE.attendance.pausedProjectForLunch = parsedAtt.pausedProjectForLunch || null;
         }
       }
     } catch (e) { }
@@ -1402,6 +1405,16 @@ function startLunch(nowMs, protocolReason) {
   STATE.attendance.lunchStartTime = nowMs;
   STATE.attendance.lunchEndTime = null;
 
+  // Auto-pause any active ongoing project timer when lunch starts
+  if (STATE.activeProjectTimer && STATE.activeProjectTimer.projectId) {
+    STATE.attendance.pausedProjectForLunch = STATE.activeProjectTimer.projectId;
+    if (typeof pauseProjectWork === 'function') {
+      pauseProjectWork(STATE.activeProjectTimer.projectId);
+    }
+  } else {
+    STATE.attendance.pausedProjectForLunch = null;
+  }
+
   const todayDateStr = fmtDate(nowMs);
   if (!STATE.attendance.log) STATE.attendance.log = [];
   let existingLog = STATE.attendance.log.find(l => l.date === todayDateStr && (l.employeeId === STATE.employee.id || l.employee_id === STATE.employee.id));
@@ -1496,6 +1509,17 @@ function finishLunch(nowMs, reason) {
 
   syncAttendanceUI();
   renderAttLog();
+
+  // Auto-resume the project timer that was paused when lunch started
+  const autoResumeProjId = STATE.attendance.pausedProjectForLunch;
+  STATE.attendance.pausedProjectForLunch = null;
+  if (autoResumeProjId && typeof startProjectWork === 'function') {
+    const targetProj = (STATE.projects || []).find(p => p.id === autoResumeProjId);
+    if (targetProj && targetProj.status !== 'Completed' && targetProj.status !== 'Cancelled' && targetProj.status !== 'Delivered') {
+      startProjectWork(autoResumeProjId);
+    }
+  }
+
   save();
   if (typeof SupabaseData !== 'undefined') {
     SupabaseData.logAttendance({
@@ -5376,7 +5400,7 @@ function init() {
   // Clear any legacy focus volume restrictions
   try { localStorage.removeItem('da_focus_vol'); } catch (e) { }
 
-
+  Bhai
   rotateQuote(false);
 
   console.log('%c DIGITAL AMNIK OS v2.5 ', 'background:#7c3aed;color:#fff;padding:6px 14px;border-radius:4px;font-weight:900;letter-spacing:1px');
