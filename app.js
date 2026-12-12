@@ -3100,10 +3100,6 @@ function renderProjects() {
                   <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                   <span>Pause</span>
                 </button>
-                <button class="btn-timer-icon stop" onclick="stopProjectWork('${p.id}')" title="Stop & Log Session">
-                  <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
-                  <span>Stop</span>
-                </button>
                 <button class="btn-timer-icon deliver" onclick="quickCompleteProject('${p.id}', event)" title="Deliver Project (Overdue se hatayein aur deliver mark karein)" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:6px;padding:3px 8px;font-weight:700;font-size:11px;display:inline-flex;align-items:center;gap:3px;cursor:pointer">
                   <span>🚀 Deliver</span>
                 </button>
@@ -3267,10 +3263,6 @@ function openProjectDetail(id) {
         <button class="proj-timer-btn" onclick="pauseProjectWork('${p.id}');openProjectDetail('${p.id}')" style="background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.5);color:#fbbf24">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
           <span>Pause Work</span>
-        </button>
-        <button class="proj-timer-btn btn-red" onclick="stopProjectWork('${p.id}');openProjectDetail('${p.id}')">
-          <svg viewBox="0 0 24 24" width="13" height="13"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>
-          <span>Stop Work</span>
         </button>
         <button class="proj-timer-btn btn-green" onclick="quickCompleteProject('${p.id}');openProjectDetail('${p.id}')" style="background:linear-gradient(135deg,#10b981,#059669);border-color:#10b981;box-shadow:0 0 12px rgba(16,185,129,0.4)">
           <span>🚀 Deliver Project</span>
