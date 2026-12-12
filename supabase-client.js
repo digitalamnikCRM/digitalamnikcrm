@@ -875,9 +875,11 @@ const SupabaseData = {
         const h = Math.floor(totalM / 60);
         const m = totalM % 60;
         lunchDurStr = h > 0 ? `${h}h ${m}m` : `${m}m`;
-        const startHour = new Date(rawLunchStart).getHours();
-        const endHour = rawLunchEnd ? new Date(rawLunchEnd).getHours() : startHour;
-        if (totalM > 60 || startHour >= 15 || endHour >= 15 || Boolean(entry.lateLunchReason || entry.late_lunch_reason)) {
+        const startD = new Date(rawLunchStart);
+        const endD = rawLunchEnd ? new Date(rawLunchEnd) : startD;
+        const startMinsOfDay = startD.getHours() * 60 + startD.getMinutes();
+        const endMinsOfDay = endD.getHours() * 60 + endD.getMinutes();
+        if (totalM > 60 || startMinsOfDay >= (15 * 60 + 1) || endMinsOfDay >= (15 * 60 + 1) || Boolean(entry.lateLunchReason || entry.late_lunch_reason)) {
           isLunchLate = true;
         }
       }

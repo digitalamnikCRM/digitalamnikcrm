@@ -2315,6 +2315,8 @@ function doLunch() {
   const now = new Date();
   const nowMs = now.getTime();
   const currentHour = now.getHours();
+  const currentMinsOfDay = currentHour * 60 + now.getMinutes();
+  const isPost301PM = currentMinsOfDay >= (15 * 60 + 1); // 3:01 PM onwards
 
   if (STATE.attendance.status === 'in') {
     // 1. Before 2:00 PM (14:00) -> Prompt Early Lunch Protocol Modal
@@ -2322,20 +2324,20 @@ function doLunch() {
       openLunchProtocolModal('early_start');
       return;
     }
-    // 2. At or after 3:00 PM (15:00) -> Prompt Late Lunch Protocol Modal
-    if (currentHour >= 15) {
+    // 2. At or after 3:01 PM (15:01) -> Prompt Late Lunch Protocol Modal
+    if (isPost301PM) {
       openLunchProtocolModal('late_start');
       return;
     }
-    // 3. Normal Window (14:00 - 14:59) -> Start Lunch directly
+    // 3. Normal Window (2:00 PM - 3:00 PM) -> Start Lunch directly
     startLunch(nowMs, null);
   } else if (STATE.attendance.status === 'lunch') {
-    // If lunch ends at or after 3:00 PM (15:00), prompt Late Resumption Protocol Modal
-    if (currentHour >= 15) {
+    // If lunch ends at or after 3:01 PM (15:01), prompt Late Resumption Protocol Modal
+    if (isPost301PM) {
       openLunchProtocolModal('late_end');
       return;
     }
-    // Concluded before 3:00 PM -> Finish Lunch directly
+    // Concluded by 3:00 PM -> Finish Lunch directly
     finishLunch(nowMs, null);
   }
 }
