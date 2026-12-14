@@ -2980,7 +2980,7 @@ select option:checked {
     inset: 0;
     background: rgba(0, 0, 0, 0.82);
     backdrop-filter: blur(16px);
-    z-index: 200;
+    z-index: 1200;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3533,6 +3533,7 @@ select option:checked {
     z-index: 99999;
     transform: translateY(20px);
     opacity: 0;
+    pointer-events: none;
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     max-width: 340px;
   }
@@ -3540,6 +3541,7 @@ select option:checked {
   .toast.show {
     transform: translateY(0);
     opacity: 1;
+    pointer-events: auto;
   }
 
   .toast.success {
@@ -5926,6 +5928,36 @@ html, body {
 
   .modal {
     max-width: 100% !important;
+    max-height: 86dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
     border-radius: 14px !important;
   }
+
+  .floating-quiet-mascot {
+    bottom: 12px !important;
+    right: 12px !important;
+    transform: scale(0.75);
+    transform-origin: bottom right;
+    z-index: 90 !important;
+  }
+}
+
+/* Global Mobile Touch Responsiveness (Eliminates 300ms tap delay & accidental double-tap zoom) */
+button,
+.btn-primary,
+.btn-small,
+.btn-ghost,
+.att-action-btn,
+.btn-timer-icon,
+.nav-item,
+.filter-btn,
+.modal-close {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(124, 58, 237, 0.25);
+}
+
+.att-action-btn {
+  position: relative;
+  z-index: 5;
 }

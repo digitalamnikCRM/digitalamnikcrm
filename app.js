@@ -1376,7 +1376,9 @@ function setLateLunchReason(val) {
   const textarea = document.getElementById('late-lunch-reason-text');
   if (textarea) {
     textarea.value = val;
-    textarea.focus();
+    if (window.innerWidth > 768) {
+      textarea.focus();
+    }
   }
 }
 
@@ -2312,8 +2314,9 @@ function doLunch() {
   const currentHour = now.getHours();
   const currentMinsOfDay = currentHour * 60 + now.getMinutes();
   const isPost301PM = currentMinsOfDay >= (15 * 60 + 1); // 3:01 PM onwards
+  const isCurrentlyOnLunch = STATE.attendance.status === 'lunch' || Boolean(STATE.attendance.lunchStartTime && !STATE.attendance.lunchEndTime);
 
-  if (STATE.attendance.status === 'in') {
+  if (!isCurrentlyOnLunch && STATE.attendance.status === 'in') {
     // 1. Before 2:00 PM (14:00) -> Prompt Early Lunch Protocol Modal
     if (currentHour < 14) {
       openLunchProtocolModal('early_start');
@@ -2326,7 +2329,7 @@ function doLunch() {
     }
     // 3. Normal Window (2:00 PM - 3:00 PM) -> Start Lunch directly
     startLunch(nowMs, null);
-  } else if (STATE.attendance.status === 'lunch') {
+  } else if (isCurrentlyOnLunch) {
     // If lunch ends at or after 3:01 PM (15:01), prompt Late Resumption Protocol Modal
     if (isPost301PM) {
       openLunchProtocolModal('late_end');
