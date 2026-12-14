@@ -1853,11 +1853,12 @@ function evaluateAutoCheckout() {
   if (!checkInTime) return;
 
   const isToday = isSameCalendarDay(checkInTime, Date.now());
-  const isPast7PM = isToday && now.getHours() >= 19;
   const isPastDay = !isToday;
 
-  if (isPast7PM || isPastDay) {
-    console.log('⏰ Auto-checkout: 07:00 PM shift deadline reached or past day shift concluded');
+  // Manual Punch-Out Policy: Never auto-checkout today at 7:00 PM (supports overtime).
+  // Only conclude & reset an unclosed shift from a previous calendar day.
+  if (isPastDay) {
+    console.log('🌅 Past calendar day unclosed shift concluded & reset for today');
     clearInterval(att.elapsedInterval);
 
     const shiftDate = new Date(checkInTime);
@@ -1874,19 +1875,13 @@ function evaluateAutoCheckout() {
     const durationStr = fmtDuration(totalMs);
     const shiftDateStr = fmtDate(checkInTime);
 
-    if (isToday) {
-      att.status = 'done';
-      att.checkOutTime = effectiveCheckOut;
-      att.effectiveHours = durationStr;
-    } else {
-      att.status = 'out';
-      att.checkInTime = null;
-      att.lunchStartTime = null;
-      att.lunchEndTime = null;
-      att.checkOutTime = null;
-      att.photoUrl = null;
-      att.lateLunchReason = null;
-    }
+    att.status = 'out';
+    att.checkInTime = null;
+    att.lunchStartTime = null;
+    att.lunchEndTime = null;
+    att.checkOutTime = null;
+    att.photoUrl = null;
+    att.lateLunchReason = null;
 
     if (!att.log) att.log = [];
     const existing = att.log.find(l => l.date === shiftDateStr && (l.employeeId === STATE.employee?.id || l.employee_id === STATE.employee?.id));
