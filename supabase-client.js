@@ -835,7 +835,21 @@ const SupabaseData = {
 
   // 6. ATTENDANCE LOG OPERATIONS (DETERMINISTIC ID PER EMPLOYEE PER DAY)
   async logAttendance(entry) {
-    if (!SupabaseConfig.isConfigured() || !window.sbClient) return;
+    if (!SupabaseConfig.isConfigured()) return;
+    if (!window.sbClient) SupabaseConfig.initClient();
+
+    const queueOffline = (payload) => {
+      try {
+        const rawQueue = localStorage.getItem('da_pending_attendance_queue');
+        const q = rawQueue ? JSON.parse(rawQueue) : [];
+        const qIdx = q.findIndex(item => item.id === payload.id);
+        if (qIdx !== -1) q[qIdx] = payload;
+        else q.push(payload);
+        localStorage.setItem('da_pending_attendance_queue', JSON.stringify(q));
+        console.log('📦 Queued attendance offline for auto-sync retry:', payload.id);
+      } catch (qErr) {}
+    };
+
     try {
       const currentEmpId = (typeof STATE !== 'undefined' && STATE.employee && STATE.employee.id) ? STATE.employee.id : 'emp001';
       const currentEmpName = (typeof STATE !== 'undefined' && STATE.employee && STATE.employee.name) ? STATE.employee.name : 'Specialist';
@@ -947,42 +961,62 @@ const SupabaseData = {
         created_at: new Date().toISOString(),
       };
 
-      // Upsert to Supabase with automatic resilient fallback
-      let { error } = await window.sbClient.from('attendance_logs').upsert(row, { onConflict: 'id' });
+      const baseRow = {
+        id: deterministicId,
+        employee_id: rawEmpId,
+        employee_name: rawEmpName,
+        date: rawDate,
+        check_in: rawCheckIn,
+        lunch_start: rawLunchStart,
+        lunch_end: rawLunchEnd,
+        check_out: rawCheckOut,
+        effective_hours: entry.effectiveHours || entry.effective_hours || '0h 0m',
+        late_lunch_reason: finalReason || (tasksSummary ? `Tasks: ${tasksSummary}` : null),
+        status: rawStatus,
+        created_at: new Date().toISOString(),
+      };
 
-      if (error) {
-        console.warn('Supabase logAttendance initial upsert note (fallback to base schema):', error.message);
-        const baseRow = {
-          id: deterministicId,
-          employee_id: rawEmpId,
-          employee_name: rawEmpName,
-          date: rawDate,
-          check_in: rawCheckIn,
-          lunch_start: rawLunchStart,
-          lunch_end: rawLunchEnd,
-          check_out: rawCheckOut,
-          effective_hours: entry.effectiveHours || entry.effective_hours || '0h 0m',
-          late_lunch_reason: finalReason || (tasksSummary ? `Tasks: ${tasksSummary}` : null),
-          status: rawStatus,
-          created_at: new Date().toISOString(),
-        };
-        const retryRes = await window.sbClient.from('attendance_logs').upsert(baseRow, { onConflict: 'id' });
-        if (retryRes.error) {
-          console.error('Supabase logAttendance fallback error:', retryRes.error);
-          try {
-            const rawQueue = localStorage.getItem('da_pending_attendance_queue');
-            const q = rawQueue ? JSON.parse(rawQueue) : [];
-            const qIdx = q.findIndex(item => item.id === baseRow.id);
-            if (qIdx !== -1) q[qIdx] = baseRow;
-            else q.push(baseRow);
-            localStorage.setItem('da_pending_attendance_queue', JSON.stringify(q));
-            console.log('📦 Queued attendance offline for auto-sync retry:', baseRow.id);
-          } catch(qErr) {}
+      if (!window.sbClient) {
+        queueOffline(row);
+        if (typeof toast === 'function') toast('⚠️ Offline: Attendance saved locally, will sync when connected.', 'warning');
+        return;
+      }
+
+      // Upsert to Supabase with automatic 1x retry + resilient fallback
+      let syncedOk = false;
+      try {
+        let res1 = await window.sbClient.from('attendance_logs').upsert(row, { onConflict: 'id' });
+        if (!res1.error) {
+          syncedOk = true;
+          console.log('✅ Attendance successfully logged to Supabase with full schema for:', rawEmpId);
         } else {
-          console.log('✅ Attendance logged via resilient base schema for:', rawEmpId);
+          console.warn('Supabase logAttendance initial upsert note, retrying:', res1.error.message);
+          await new Promise(r => setTimeout(r, 700));
+          let resRetry = await window.sbClient.from('attendance_logs').upsert(row, { onConflict: 'id' });
+          if (!resRetry.error) {
+            syncedOk = true;
+          } else {
+            const retryRes = await window.sbClient.from('attendance_logs').upsert(baseRow, { onConflict: 'id' });
+            if (!retryRes.error) {
+              syncedOk = true;
+              console.log('✅ Attendance logged via resilient base schema for:', rawEmpId);
+            }
+          }
         }
-      } else {
-        console.log('✅ Attendance successfully logged to Supabase with full schema for:', rawEmpId);
+      } catch (netErr) {
+        console.warn('Supabase logAttendance network error, retrying once:', netErr);
+        try {
+          await new Promise(r => setTimeout(r, 700));
+          const retryNet = await window.sbClient.from('attendance_logs').upsert(row, { onConflict: 'id' });
+          if (!retryNet.error) syncedOk = true;
+        } catch (netErr2) {}
+      }
+
+      if (!syncedOk) {
+        queueOffline(row);
+        if (typeof toast === 'function') {
+          toast('⚠️ Network slow: Cloud sync pending! Keep page open 5s or check internet.', 'warning');
+        }
       }
 
       // Keep local admin & employee attendance logs in instant sync
@@ -1452,18 +1486,23 @@ async function syncPendingAttendanceQueue() {
 }
 window.syncPendingAttendanceQueue = syncPendingAttendanceQueue;
 
-// Global initialization - zero latency immediate cloud hydration
-function initSupabaseApp() {
+// Global initialization - flush any queued offline attendance first, then hydrate
+async function initSupabaseApp() {
   SupabaseConfig.initClient();
   if (SupabaseConfig.isConfigured()) {
-    SupabaseData.loadAll().then(ok => {
-      if (ok) {
-        triggerAllUIRenders();
-      }
-    });
-    syncPendingAttendanceQueue();
+    await syncPendingAttendanceQueue();
+    const ok = await SupabaseData.loadAll();
+    if (ok) {
+      triggerAllUIRenders();
+    }
   }
 }
+
+window.addEventListener('online', () => {
+  syncPendingAttendanceQueue().then(() => {
+    if (SupabaseConfig.isConfigured()) SupabaseData.loadAll().then(ok => { if (ok) triggerAllUIRenders(); });
+  });
+});
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initSupabaseApp);
