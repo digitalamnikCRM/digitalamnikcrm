@@ -2236,17 +2236,29 @@ function displaySelfiePreview(dataUrl) {
   toast('✅ Photo verified & ready for Check In!', 'success');
 }
 
-function confirmCheckInWithPhoto() {
+async function confirmCheckInWithPhoto() {
   if (!_pendingSelfieDataUrl) {
     toast('⚠️ Please take a selfie or upload a photo to verify your check-in!', 'error');
     return;
   }
   const photo = _pendingSelfieDataUrl;
-  cancelCheckInPhoto();
-  doCheckIn(photo);
+  const confirmBtn = document.getElementById('btn-confirm-checkin-photo');
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = '⏳ Syncing to Cloud...';
+  }
+  try {
+    await doCheckIn(photo);
+  } finally {
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = '✓ Confirm & Punch In';
+    }
+    cancelCheckInPhoto();
+  }
 }
 
-function doCheckIn(photoUrl) {
+async function doCheckIn(photoUrl) {
   const now = Date.now();
   STATE.attendance.status = 'in';
   STATE.attendance.checkInTime = now;
@@ -2291,11 +2303,10 @@ function doCheckIn(photoUrl) {
     addActivity(`Checked In on-time with verified photo at ${fmt(now)}`, 'green');
   }
   triggerConfetti();
-  toast('📸 Check-In Verified with Photo! Have a powerhouse session.', 'success');
   save();
 
   if (typeof SupabaseData !== 'undefined') {
-    SupabaseData.logAttendance({
+    const synced = await SupabaseData.logAttendance({
       employeeId: STATE.employee.id,
       employee_id: STATE.employee.id,
       employeeName: STATE.employee.name,
@@ -2305,6 +2316,11 @@ function doCheckIn(photoUrl) {
       status: 'in',
       photoUrl: photoUrl || null
     });
+    if (synced) {
+      toast('📸 Check-In Verified & Cloud Synced! Have a powerhouse session.', 'success');
+    }
+  } else {
+    toast('📸 Check-In Verified with Photo! Have a powerhouse session.', 'success');
   }
 }
 

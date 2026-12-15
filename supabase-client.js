@@ -1033,8 +1033,10 @@ const SupabaseData = {
       } else {
         window._adminAttLogs.unshift(updatedLocal);
       }
+      return syncedOk;
     } catch (e) {
       console.error('logAttendance exception:', e);
+      return false;
     }
   },
 
