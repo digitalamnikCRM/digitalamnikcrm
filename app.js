@@ -47,11 +47,11 @@ const DEFAULT_TEAM = [
 // ========================
 const STATE = window.STATE = {
   employee: {
-    name: 'Amaan Khan',
-    id: 'EMP-000',
-    role: 'Admin',
-    icon: '🗂️',
-    initials: 'AK',
+    name: 'Specialist',
+    id: '',
+    role: 'Specialist',
+    icon: '🎬',
+    initials: 'DA',
   },
   attendance: {
     status: 'out', // out | in | lunch | done
@@ -339,26 +339,39 @@ function load() {
       }
     });
 
-    // Check logged in employee session
-    const loggedInId = localStorage.getItem('da_logged_in_emp') || 'EMP-000';
-    let member = STATE.team.find(m => m.id.toLowerCase() === loggedInId.toLowerCase());
-    if (!member) member = STATE.team[0];
-    if (member) {
-      const empIdNorm = String(member.id || '').trim().toLowerCase();
-      const savedAvatar = member.avatar || member.photoUrl || localStorage.getItem('da_emp_avatar_' + empIdNorm);
-      const roleObj = DOMAIN_ROLES.find(r => r.label === member.role);
-      STATE.employee = {
-        name: member.name,
-        id: member.id,
-        role: member.role,
-        icon: roleObj ? roleObj.icon : '🗂️',
-        initials: computeInitials(member.name),
-        avatar: savedAvatar || null,
-        photoUrl: savedAvatar || null,
-      };
-      STATE.team.forEach(m => {
-        m.isCurrent = (m.id.toLowerCase() === member.id.toLowerCase());
-      });
+    // Check logged in employee session (NEVER fall back to EMP-000 / Amaan Khan!)
+    const loggedInId = localStorage.getItem('da_logged_in_emp');
+    if (loggedInId) {
+      const normLogged = loggedInId.toLowerCase().replace(/[^a-z0-9]/g, '');
+      let member = STATE.team.find(m => String(m.id || '').toLowerCase().replace(/[^a-z0-9]/g, '') === normLogged);
+      if (!member) {
+        try {
+          const cachedRaw = localStorage.getItem('da_logged_in_emp_data');
+          if (cachedRaw) {
+            const parsedCached = JSON.parse(cachedRaw);
+            if (parsedCached && String(parsedCached.id || '').toLowerCase().replace(/[^a-z0-9]/g, '') === normLogged) {
+              member = parsedCached;
+            }
+          }
+        } catch (e) {}
+      }
+      if (member) {
+        const empIdNorm = String(member.id || '').trim().toLowerCase();
+        const savedAvatar = member.avatar || member.photoUrl || localStorage.getItem('da_emp_avatar_' + empIdNorm);
+        const roleObj = DOMAIN_ROLES.find(r => r.label === member.role);
+        STATE.employee = {
+          name: member.name,
+          id: member.id,
+          role: member.role,
+          icon: roleObj ? roleObj.icon : '🎬',
+          initials: computeInitials(member.name),
+          avatar: savedAvatar || null,
+          photoUrl: savedAvatar || null,
+        };
+        STATE.team.forEach(m => {
+          m.isCurrent = (String(m.id || '').toLowerCase().replace(/[^a-z0-9]/g, '') === normLogged);
+        });
+      }
     }
 
     if (Array.isArray(data.projects)) {
