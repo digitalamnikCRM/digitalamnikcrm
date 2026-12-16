@@ -2012,7 +2012,8 @@ function resetTodayShift() {
 
 function evaluateAutoAbsent() {
   const now = new Date();
-  if (now.getHours() < 19) return;
+  if (now.getDay() === 0 || now.getHours() < 19) return;
+  if (!STATE.employee || !STATE.employee.id || !localStorage.getItem('da_logged_in_emp')) return;
 
   const todayDateStr = fmtDate(Date.now());
   const hasCheckedInToday = STATE.attendance.checkInTime && (fmtDate(STATE.attendance.checkInTime) === todayDateStr);

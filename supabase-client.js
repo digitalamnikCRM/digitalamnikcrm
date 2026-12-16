@@ -866,10 +866,11 @@ const SupabaseData = {
     };
 
     try {
-      const currentEmpId = (typeof STATE !== 'undefined' && STATE.employee && STATE.employee.id) ? STATE.employee.id : 'emp001';
-      const currentEmpName = (typeof STATE !== 'undefined' && STATE.employee && STATE.employee.name) ? STATE.employee.name : 'Specialist';
+      const currentEmpId = (typeof STATE !== 'undefined' && STATE.employee && STATE.employee.id) ? STATE.employee.id : '';
+      const currentEmpName = (typeof STATE !== 'undefined' && STATE.employee && STATE.employee.name) ? STATE.employee.name : '';
       const rawEmpId = String(entry.employee_id || entry.employeeId || currentEmpId).trim().toLowerCase();
-      const rawEmpName = entry.employeeName || entry.employee_name || currentEmpName;
+      if (!rawEmpId) return false;
+      const rawEmpName = entry.employeeName || entry.employee_name || currentEmpName || 'Specialist';
       const rawDate = String(entry.date || '').trim() || (typeof fmtDate === 'function' ? fmtDate(Date.now()) : '');
       const sanitizedDate = rawDate.replace(/[^a-zA-Z0-9]/g, '_');
       const deterministicId = entry.id || `att_${rawEmpId.replace(/[^a-z0-9]/g, '')}_${sanitizedDate}`;
