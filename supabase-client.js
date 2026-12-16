@@ -353,27 +353,8 @@ const SupabaseData = {
         }));
       }
 
-      // 4. Fetch Content Calendars
-      const { data: calData, error: calErr } = await window.sbClient
-        .from('calendars')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!calErr && Array.isArray(calData)) {
-        st.calendars = calData.map(c => ({
-          id: c.id,
-          client: c.client,
-          month: c.month,
-          monthLabel: c.month_label,
-          title: c.title,
-          fileName: c.file_name,
-          fileUrl: c.file_url,
-          fileSize: c.file_size,
-          uploadedBy: c.uploaded_by,
-          notes: c.notes,
-          uploadedAt: new Date(c.created_at).getTime(),
-        }));
-      }
+      // 4. Content Calendars PDF system disabled to keep CRM fast and lightweight
+      st.calendars = [];
 
       // 5. Fetch Attendance Logs (Fetch up to 1000 records for full historical archive)
       const { data: attData, error: attErr } = await window.sbClient

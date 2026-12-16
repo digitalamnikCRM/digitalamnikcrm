@@ -161,17 +161,6 @@
         <span class="nav-badge" id="nav-proj-badge">0</span>
         <span class="nav-shortcut">⌘3</span>
       </a>
-      <a href="javascript:void(0)" class="nav-item" data-section="calendars" onclick="showSection('calendars',this)">
-        <div class="nav-icon-box">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z" />
-          </svg>
-        </div>
-        <span class="nav-label">Social Calendars</span>
-        <span class="nav-badge" id="nav-cal-badge">0</span>
-        <span class="nav-shortcut">⌘4</span>
-      </a>
     </nav>
 
     <!-- Sidebar Footer -->
@@ -706,65 +695,6 @@
         </div>
       </section>
 
-      <!-- ====== SOCIAL MEDIA CALENDARS ====== -->
-      <section class="section" id="section-calendars">
-        <div class="section-header">
-          <div>
-            <h2>Social Media Calendars</h2>
-            <span class="section-sub">Client monthly content schedules, publishing plans &amp; campaign PDFs</span>
-          </div>
-          <button class="btn-primary btn-glow" onclick="openCalendarUploadModal()">
-            <svg viewBox="0 0 24 24" width="18" height="18">
-              <path
-                d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" />
-            </svg>
-            <span>Upload Client Calendar</span>
-          </button>
-        </div>
-
-        <!-- Quick Agency Info Banner -->
-        <div class="cal-banner-card">
-          <div class="cal-banner-icon">📅</div>
-          <div class="cal-banner-body">
-            <strong>Universal Agency Content Hub:</strong>
-            <span>Access and review all active client social media calendars for any month. Team members can upload new
-              monthly PDF schedules or download approved calendars.</span>
-          </div>
-        </div>
-
-        <!-- Filter & Search Controls -->
-        <div class="filter-bar"
-          style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <div class="filter-chips" id="cal-filter-chips">
-              <button class="filter-btn active" onclick="filterCalendars('all', this)">All Calendars</button>
-              <button class="filter-btn" onclick="filterCalendars('current', this)">Current Month</button>
-            </div>
-            <div class="cal-client-select-wrap" style="display:inline-flex;align-items:center;gap:6px">
-              <label for="cal-client-select"
-                style="font-size:12px;color:var(--text-muted);font-weight:600">Client:</label>
-              <select class="form-select" id="cal-client-select" onchange="filterCalendarsByClient(this.value)"
-                style="min-width:180px;padding:6px 12px;font-size:12.5px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.14);border-radius:8px;color:#fff;cursor:pointer">
-                <option value="all">🏢 All Client Calendars</option>
-              </select>
-            </div>
-          </div>
-          <div class="search-input-box" style="max-width:300px">
-            <svg viewBox="0 0 24 24" width="16" height="16">
-              <path
-                d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-            </svg>
-            <input type="text" class="search-input" id="cal-search" placeholder="Search by client, month, title..."
-              oninput="renderCalendars()" />
-          </div>
-        </div>
-
-        <!-- Calendars Grid -->
-        <div class="calendars-grid" id="calendars-grid">
-          <!-- Rendered by JS -->
-        </div>
-      </section>
-
       <!-- Workspace Footer Credits -->
       <footer class="workspace-footer-credits"
         style="margin-top:40px;padding:22px 0 28px 0;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;color:var(--text-muted);font-size:12.5px">
@@ -888,94 +818,6 @@
       <div class="modal-footer">
         <button class="btn-danger" onclick="deleteProject()">Delete</button>
         <span id="proj-detail-timer-btn-wrap"></span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============= CALENDAR UPLOAD MODAL ============= -->
-  <div class="modal-overlay" id="calendar-upload-modal" onclick="closeModalOutside(event,'calendar-upload-modal')">
-    <div class="modal modal-md">
-      <div class="modal-header">
-        <div class="modal-title-wrap">
-          <span class="modal-tag">SOCIAL MEDIA CALENDARS</span>
-          <h3>Upload Client Monthly Calendar</h3>
-        </div>
-        <button class="modal-close" onclick="closeModal('calendar-upload-modal')">&#10005;</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Client Name <span class="req">*</span></label>
-            <input type="text" class="form-input" id="cal-client-input" placeholder="e.g. Nike, Luxe Living, Amnik Tech"
-              list="clients-datalist" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Calendar Month &amp; Year <span class="req">*</span></label>
-            <input type="month" class="form-input" id="cal-month-input" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Calendar Title <span class="req">*</span></label>
-          <input type="text" class="form-input" id="cal-title-input"
-            placeholder="e.g. October Reels &amp; Carousel Publishing Calendar" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Select Calendar PDF <span class="req">*</span></label>
-          <div class="file-dropzone" id="cal-file-dropzone" onclick="document.getElementById('cal-pdf-file').click()">
-            <input type="file" id="cal-pdf-file" accept="application/pdf" style="display:none"
-              onchange="handleCalendarFileSelect(this)" />
-            <div class="dropzone-icon">📄</div>
-            <div class="dropzone-text" id="cal-dropzone-text">
-              <strong>Click to upload PDF</strong> or drag &amp; drop
-              <span>Standard PDF format (Content Plan, Shoot Dates, Posts)</span>
-            </div>
-            <div class="dropzone-pill" id="cal-dropzone-pill" style="display:none"></div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Notes &amp; Strategy Guidelines (Optional)</label>
-          <textarea class="form-textarea" id="cal-notes-input"
-            placeholder="Key hashtags, deliverables, target posting times, reel audio links..."></textarea>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-ghost" onclick="closeModal('calendar-upload-modal')">Cancel</button>
-        <button class="btn-primary btn-glow" onclick="saveCalendarUpload()">Add Calendar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============= PDF VIEWER MODAL ============= -->
-  <div class="modal-overlay" id="pdf-viewer-modal" onclick="closeModalOutside(event,'pdf-viewer-modal')">
-    <div class="modal modal-xl" style="height:90vh;max-width:1100px;display:flex;flex-direction:column">
-      <div class="modal-header">
-        <div class="modal-title-wrap">
-          <span class="modal-tag">CALENDAR PDF VIEWER</span>
-          <h3 id="pdf-viewer-title">Client Content Calendar</h3>
-        </div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <a id="pdf-viewer-external-link" href="#" target="_blank" class="btn-small btn-ghost" title="Open in New Tab">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-              <path
-                d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z" />
-            </svg>
-            <span>Open in Browser</span>
-          </a>
-          <a id="pdf-viewer-download-link" href="#" download="calendar.pdf" class="btn-small btn-primary"
-            title="Download PDF to Device" style="gap:6px">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
-            </svg>
-            <span>Download PDF</span>
-          </a>
-          <button class="modal-close" onclick="closeModal('pdf-viewer-modal')">&#10005;</button>
-        </div>
-      </div>
-      <div class="modal-body" style="flex:1;padding:0;overflow:hidden;background:#0f172a;position:relative">
-        <iframe id="pdf-viewer-frame" style="width:100%;height:100%;border:none" src="about:blank"></iframe>
       </div>
     </div>
   </div>
@@ -1617,12 +1459,9 @@
             changed = true;
           }
         }
-        if (Array.isArray(parsed.calendars)) {
-          const filteredCals = parsed.calendars.filter(c => c && c.id !== 'cal-sample-1');
-          if (filteredCals.length !== parsed.calendars.length) {
-            parsed.calendars = filteredCals;
-            changed = true;
-          }
+        if (Array.isArray(parsed.calendars) && parsed.calendars.length > 0) {
+          parsed.calendars = [];
+          changed = true;
         }
         if (changed) {
           localStorage.setItem('da_crm_state_v3', JSON.stringify(parsed));
@@ -1631,9 +1470,9 @@
     } catch (e) { }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-client.js?v=8.8.0"></script>
-  <script src="quotes-data.js?v=8.8.0"></script>
-  <script src="app.js?v=8.8.0"></script>
+  <script src="supabase-client.js?v=8.9.0"></script>
+  <script src="quotes-data.js?v=8.9.0"></script>
+  <script src="app.js?v=8.9.0"></script>
 </body>
 
 </html>
