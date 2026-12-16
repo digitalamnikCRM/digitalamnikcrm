@@ -258,10 +258,16 @@ function addActivity(text, color = 'purple') {
 // PERSISTENCE (LocalStorage)
 // ========================
 function save() {
+  // Strip heavy base64 PDF fileUrls from localStorage cache to prevent QuotaExceededError (cloud holds full PDFs)
+  const lightweightCals = (STATE.calendars || []).map(c => {
+    if (!c) return c;
+    const isHeavyBase64 = typeof c.fileUrl === 'string' && c.fileUrl.startsWith('data:') && c.fileUrl.length > 50000;
+    return isHeavyBase64 ? { ...c, fileUrl: '' } : c;
+  });
   const toSave = {
     employee: STATE.employee,
     projects: STATE.projects,
-    calendars: STATE.calendars,
+    calendars: lightweightCals,
     clients: STATE.clients,
     team: STATE.team,
     timeLogs: STATE.timeLogs,
@@ -281,7 +287,11 @@ function save() {
       log: STATE.attendance.log,
     },
   };
-  localStorage.setItem('da_crm_state_v3', JSON.stringify(toSave));
+  try {
+    localStorage.setItem('da_crm_state_v3', JSON.stringify(toSave));
+  } catch (e) {
+    console.warn('localStorage save warning (quota):', e);
+  }
   try {
     const curEmpId = String(STATE.employee?.id || 'emp').toLowerCase().replace(/[^a-z0-9]/g, '');
     const curDate = fmtDate(Date.now());
@@ -3888,7 +3898,7 @@ function handleCalendarFileSelect(input) {
   reader.readAsDataURL(file);
 }
 
-function saveCalendarUpload() {
+async function saveCalendarUpload() {
   const client = (document.getElementById('cal-client-input')?.value || '').trim();
   const monthVal = (document.getElementById('cal-month-input')?.value || '').trim();
   const title = (document.getElementById('cal-title-input')?.value || '').trim();
@@ -3927,22 +3937,41 @@ function saveCalendarUpload() {
     fileName,
     fileUrl,
     fileSize,
-    uploadedBy: STATE.employee.name,
+    uploadedBy: (STATE.employee && STATE.employee.name) || 'Specialist',
     uploadedAt: Date.now(),
   };
 
-  if (!Array.isArray(STATE.calendars)) STATE.calendars = [];
-  STATE.calendars.unshift(newCal);
+  const saveBtn = document.querySelector('#calendar-upload-modal .btn-primary');
+  const origBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = '⏳ Uploading to Cloud...';
+  }
 
-  updateCalendarCounts();
-  renderCalendars();
-  closeModal('calendar-upload-modal');
-  triggerConfetti();
-  addActivity(`Uploaded social media calendar for ${client} (${newCal.monthLabel})`, 'blue');
-  toast(`Social media calendar for ${client} added!`, 'success');
-  save();
-  if (typeof SupabaseData !== 'undefined') {
-    SupabaseData.upsertCalendar(newCal);
+  try {
+    if (typeof SupabaseData !== 'undefined') {
+      const res = await SupabaseData.upsertCalendar(newCal);
+      if (res && !res.ok) {
+        toast(`⚠️ Cloud upload failed: ${res.error || 'Please check internet / PDF size'}`, 'error');
+        return;
+      }
+    }
+
+    if (!Array.isArray(STATE.calendars)) STATE.calendars = [];
+    STATE.calendars.unshift(newCal);
+
+    updateCalendarCounts();
+    renderCalendars();
+    closeModal('calendar-upload-modal');
+    triggerConfetti();
+    addActivity(`Uploaded social media calendar for ${client} (${newCal.monthLabel})`, 'blue');
+    toast(`✅ Social media calendar for ${client} uploaded & synced to Cloud!`, 'success');
+    save();
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = origBtnHtml;
+    }
   }
 }
 

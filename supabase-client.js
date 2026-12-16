@@ -800,7 +800,9 @@ const SupabaseData = {
 
   // 5. CALENDAR OPERATIONS
   async upsertCalendar(cal) {
-    if (!SupabaseConfig.isConfigured() || !window.sbClient) return;
+    if (!SupabaseConfig.isConfigured()) return { ok: false, error: 'Supabase not configured' };
+    if (!window.sbClient) SupabaseConfig.initClient();
+    if (!window.sbClient) return { ok: false, error: 'Database client unavailable' };
     try {
       const creatorName = (typeof STATE !== 'undefined' && STATE.employee && STATE.employee.name) ? STATE.employee.name : 'Admin';
       const row = {
@@ -817,9 +819,14 @@ const SupabaseData = {
         created_at: new Date(cal.uploadedAt || Date.now()).toISOString(),
       };
       const { error } = await window.sbClient.from('calendars').upsert(row, { onConflict: 'id' });
-      if (error) console.error('Supabase upsertCalendar error:', error);
+      if (error) {
+        console.error('Supabase upsertCalendar error:', error);
+        return { ok: false, error: error.message || 'Upload failed' };
+      }
+      return { ok: true };
     } catch (e) {
-      console.error(e);
+      console.error('upsertCalendar exception:', e);
+      return { ok: false, error: e.message || 'Network error' };
     }
   },
 
