@@ -226,7 +226,15 @@ function persistActiveCRMState(st) {
     try { saveCRMState(st); } catch (e) {}
   }
   try {
-    localStorage.setItem('da_crm_state_v3', JSON.stringify(st));
+    const clone = { ...st };
+    if (Array.isArray(clone.calendars)) {
+      clone.calendars = clone.calendars.map(c => {
+        if (!c) return c;
+        const isHeavy = typeof c.fileUrl === 'string' && c.fileUrl.startsWith('data:') && c.fileUrl.length > 50000;
+        return isHeavy ? { ...c, fileUrl: '' } : c;
+      });
+    }
+    localStorage.setItem('da_crm_state_v3', JSON.stringify(clone));
   } catch (e) {}
 }
 
@@ -1511,6 +1519,18 @@ window.addEventListener('online', () => {
   syncPendingAttendanceQueue().then(() => {
     if (SupabaseConfig.isConfigured()) SupabaseData.loadAll().then(ok => { if (ok) triggerAllUIRenders(); });
   });
+});
+
+let _lastTabSyncAt = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - _lastTabSyncAt > 45000) {
+    _lastTabSyncAt = Date.now();
+    if (SupabaseConfig.isConfigured()) {
+      syncPendingAttendanceQueue().then(() => SupabaseData.loadAll()).then(ok => {
+        if (ok) triggerAllUIRenders();
+      });
+    }
+  }
 });
 
 if (document.readyState === 'loading') {

@@ -258,11 +258,16 @@ function addActivity(text, color = 'purple') {
 // PERSISTENCE (LocalStorage)
 // ========================
 function save() {
-  // Strip heavy base64 PDF fileUrls from localStorage cache to prevent QuotaExceededError (cloud holds full PDFs)
+  // Strip heavy base64 PDFs & old photoUrls from localStorage cache to prevent QuotaExceededError
   const lightweightCals = (STATE.calendars || []).map(c => {
     if (!c) return c;
     const isHeavyBase64 = typeof c.fileUrl === 'string' && c.fileUrl.startsWith('data:') && c.fileUrl.length > 50000;
     return isHeavyBase64 ? { ...c, fileUrl: '' } : c;
+  });
+  const lightweightAttLog = (STATE.attendance.log || []).map(l => {
+    if (!l) return l;
+    const isHeavyPhoto = typeof l.photoUrl === 'string' && l.photoUrl.startsWith('data:') && l.photoUrl.length > 5000;
+    return isHeavyPhoto ? { ...l, photoUrl: '' } : l;
   });
   const toSave = {
     employee: STATE.employee,
@@ -284,7 +289,7 @@ function save() {
       checkOutTime: STATE.attendance.checkOutTime,
       lateLunchReason: STATE.attendance.lateLunchReason,
       pausedProjectForLunch: STATE.attendance.pausedProjectForLunch || null,
-      log: STATE.attendance.log,
+      log: lightweightAttLog,
     },
   };
   try {
@@ -295,7 +300,7 @@ function save() {
   try {
     const curEmpId = String(STATE.employee?.id || 'emp').toLowerCase().replace(/[^a-z0-9]/g, '');
     const curDate = fmtDate(Date.now());
-    localStorage.setItem(`da_att_${curEmpId}_${curDate}`, JSON.stringify(STATE.attendance));
+    localStorage.setItem(`da_att_${curEmpId}_${curDate}`, JSON.stringify(toSave.attendance));
     if (STATE.activeProjectTimer && STATE.activeProjectTimer.projectId) {
       localStorage.setItem(`da_active_timer_${curEmpId}`, JSON.stringify(STATE.activeProjectTimer));
     } else {
@@ -1405,7 +1410,7 @@ function setLateLunchReason(val) {
   }
 }
 
-function submitLateLunchReason() {
+async function submitLateLunchReason() {
   const textarea = document.getElementById('late-lunch-reason-text');
   const reason = (textarea?.value || '').trim();
   if (!reason) {
@@ -1414,18 +1419,30 @@ function submitLateLunchReason() {
     return;
   }
   const nowMs = Date.now();
-  closeModal('late-lunch-modal');
-
-  if (_lunchModalAction === 'early_start') {
-    startLunch(nowMs, `Early Start (Pre-2PM): ${reason}`);
-  } else if (_lunchModalAction === 'late_start') {
-    startLunch(nowMs, `Late Start (Post-3PM): ${reason}`);
-  } else {
-    finishLunch(nowMs, `Late Resume (Post-3PM): ${reason}`);
+  const submitBtn = document.getElementById('late-lunch-submit-btn');
+  const origTxt = submitBtn ? submitBtn.textContent : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = '⏳ Syncing...';
+  }
+  try {
+    closeModal('late-lunch-modal');
+    if (_lunchModalAction === 'early_start') {
+      await startLunch(nowMs, `Early Start (Pre-2PM): ${reason}`);
+    } else if (_lunchModalAction === 'late_start') {
+      await startLunch(nowMs, `Late Start (Post-3PM): ${reason}`);
+    } else {
+      await finishLunch(nowMs, `Late Resume (Post-3PM): ${reason}`);
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origTxt || 'Confirm & Proceed';
+    }
   }
 }
 
-function startLunch(nowMs, protocolReason) {
+async function startLunch(nowMs, protocolReason) {
   STATE.attendance.status = 'lunch';
   STATE.attendance.lunchStartTime = nowMs;
   STATE.attendance.lunchEndTime = null;
@@ -1478,19 +1495,19 @@ function startLunch(nowMs, protocolReason) {
   save();
 
   if (typeof SupabaseData !== 'undefined') {
-    SupabaseData.logAttendance({
+    await SupabaseData.logAttendance({
       date: todayDateStr,
       checkIn: STATE.attendance.checkInTime,
       lunchStart: nowMs,
       lunchEnd: null,
       lateLunchReason: STATE.attendance.lateLunchReason || null,
-      status: 'in', // Record is Present
+      status: 'lunch',
       photoUrl: STATE.attendance.photoUrl
     });
   }
 }
 
-function finishLunch(nowMs, reason) {
+async function finishLunch(nowMs, reason) {
   STATE.attendance.status = 'in';
   STATE.attendance.lunchEndTime = nowMs;
 
@@ -1547,7 +1564,7 @@ function finishLunch(nowMs, reason) {
 
   save();
   if (typeof SupabaseData !== 'undefined') {
-    SupabaseData.logAttendance({
+    await SupabaseData.logAttendance({
       date: todayDateStr,
       checkIn: STATE.attendance.checkInTime,
       lunchStart: STATE.attendance.lunchStartTime,
@@ -1776,7 +1793,8 @@ function syncAttendanceUI() {
   updateMilestonesUI();
 
   dot.className = 'radar-ping-dot';
-  if (att.status === 'in') {
+  const uiAttStatus = (att.status === 'in' && att.lunchStartTime && !att.lunchEndTime) ? 'lunch' : att.status;
+  if (uiAttStatus === 'in') {
     dot.classList.add('active');
     statusText.textContent = 'Active In Studio — Working';
     btnIn.disabled = true;
@@ -1792,7 +1810,7 @@ function syncAttendanceUI() {
 
     if (avatarStatusDot) avatarStatusDot.style.background = 'var(--emerald-400)';
     if (sidebarStatusText) sidebarStatusText.textContent = 'In Studio';
-  } else if (att.status === 'lunch') {
+  } else if (uiAttStatus === 'lunch') {
     dot.classList.add('lunch');
     statusText.textContent = 'On Lunch Break';
     btnIn.disabled = true;
