@@ -979,6 +979,23 @@ const SupabaseData = {
         return;
       }
 
+      // CRITICAL GUARD: Never overwrite an existing Present/Check-In record in Supabase with 'absent'
+      if (isAbsent) {
+        try {
+          const { data: existingCloud } = await window.sbClient
+            .from('attendance_logs')
+            .select('id, status, check_in')
+            .eq('id', deterministicId)
+            .maybeSingle();
+          if (existingCloud && (existingCloud.check_in || (existingCloud.status && existingCloud.status !== 'absent'))) {
+            console.log(`🛡️ Blocked absent overwrite for ${deterministicId} (already ${existingCloud.status})`);
+            return true;
+          }
+        } catch (guardErr) {
+          console.warn('Absent guard check warning:', guardErr);
+        }
+      }
+
       // Upsert to Supabase with automatic 1x retry + resilient fallback
       let syncedOk = false;
       try {

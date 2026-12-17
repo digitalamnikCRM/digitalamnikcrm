@@ -2016,6 +2016,12 @@ function evaluateAutoAbsent() {
   if (!STATE.employee || !STATE.employee.id || !localStorage.getItem('da_logged_in_emp')) return;
 
   const todayDateStr = fmtDate(Date.now());
+  const normEmpId = String(STATE.employee.id).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const hasCloudPresentToday = Array.isArray(window._adminAttLogs) && window._adminAttLogs.some(a =>
+    a && String(a.employee_id || a.employeeId || '').toLowerCase().replace(/[^a-z0-9]/g, '') === normEmpId &&
+    a.date === todayDateStr && (a.check_in || (a.status && a.status !== 'absent'))
+  );
+  if (hasCloudPresentToday) return;
   const hasCheckedInToday = STATE.attendance.checkInTime && (fmtDate(STATE.attendance.checkInTime) === todayDateStr);
   const hasLogToday = Array.isArray(STATE.attendance.log) && STATE.attendance.log.some(l => l.date === todayDateStr && (l.status === 'in' || l.status === 'lunch' || l.status === 'done' || l.status === 'Completed'));
 
