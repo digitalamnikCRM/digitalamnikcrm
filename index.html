@@ -36,7 +36,7 @@
   <div class="onboard-overlay show" id="emp-login-overlay" style="display:none">
     <div class="onboard-modal" style="max-width:440px">
       <div class="onboard-header-glow"></div>
-      <div class="onboard-logo">
+      <div class="onboard-logo" onclick="handleSecretAdminTap()" style="cursor:pointer">
         <div class="logo-capsule">
           <img src="logo.png" alt="Digital Amnik" class="onboard-logo-img"
             onerror="this.style.display='none';document.getElementById('ob-logo-txt').style.display='block'" />
@@ -83,7 +83,7 @@
   <!-- ===================== SIDEBAR ===================== -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <div class="sidebar-logo">
+      <div class="sidebar-logo" onclick="handleSecretAdminTap()" style="cursor:pointer">
         <img src="logo.png?v=3" alt="Digital Amnik" class="logo-img"
           style="width:100%;max-width:240px;height:auto;max-height:80px;object-fit:contain;display:block;"
           onerror="this.style.display='none';document.getElementById('logo-text').style.display='flex'" />
@@ -1483,6 +1483,18 @@
   <script src="quotes-data.js?v=9.2.0"></script>
   <script src="app.js?v=9.2.0"></script>
   <script>
+    let _adminTapCount = 0;
+    let _adminTapTimer = null;
+    function handleSecretAdminTap() {
+      _adminTapCount++;
+      clearTimeout(_adminTapTimer);
+      _adminTapTimer = setTimeout(() => { _adminTapCount = 0; }, 1200);
+      if (_adminTapCount >= 3) {
+        _adminTapCount = 0;
+        window.location.href = '/admin/';
+      }
+    }
+
     let _deferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
