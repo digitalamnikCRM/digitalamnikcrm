@@ -356,12 +356,12 @@ const SupabaseData = {
       // 4. Content Calendars PDF system disabled to keep CRM fast and lightweight
       st.calendars = [];
 
-      // 5. Fetch Attendance Logs (Fetch up to 1000 records for full historical archive)
+      // 5. Fetch Attendance Logs (Lightweight columns only — skip heavy base64 photo_url to protect egress quota)
       const { data: attData, error: attErr } = await window.sbClient
         .from('attendance_logs')
-        .select('*')
+        .select('id, employee_id, employee_name, date, check_in, lunch_start, lunch_end, check_out, effective_hours, late_lunch_reason, status, is_late, late_minutes, is_lunch_late, lunch_duration, projects_worked, tasks_summary, created_at')
         .order('created_at', { ascending: false })
-        .limit(1000);
+        .limit(350);
 
       if (!attErr && Array.isArray(attData)) {
         window._adminAttLogs = attData.map(a => {

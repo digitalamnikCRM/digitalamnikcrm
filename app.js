@@ -1318,7 +1318,7 @@ async function handleEmployeeLogin(e) {
       const sbUrl = (typeof SupabaseConfig !== 'undefined' && SupabaseConfig.getUrl) ? SupabaseConfig.getUrl() : 'https://rggrpzqexmiptalkgvhp.supabase.co';
       const sbKey = (typeof SupabaseConfig !== 'undefined' && SupabaseConfig.getKey) ? SupabaseConfig.getKey() : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZ3JwenFleG1pcHRhbGtndmhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NjM0NTgsImV4cCI6MjEwODIzOTQ1OH0.b0MspPWzcLbOqVPimXF6Um0A8l7S37Dpi1KVLSnGMd0';
       const empNorm = String(member.id).toLowerCase().replace(/[^a-z0-9]/g, '');
-      const res = await fetch(`${sbUrl}/rest/v1/attendance_logs?select=*&order=created_at.desc&limit=200`, {
+      const res = await fetch(`${sbUrl}/rest/v1/attendance_logs?select=id,employee_id,employee_name,date,check_in,lunch_start,lunch_end,check_out,effective_hours,late_lunch_reason,status&order=created_at.desc&limit=100`, {
         headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` }
       });
       if (res.ok) {
@@ -2346,7 +2346,7 @@ async function snapCameraPhoto() {
   const rawData = canvas.toDataURL('image/jpeg', 0.9);
 
   try {
-    const compressed = await compressImage(rawData, 640, 0.65);
+    const compressed = await compressImage(rawData, 480, 0.55);
     _pendingSelfieDataUrl = compressed;
     stopCameraStream();
     displaySelfiePreview(compressed);
