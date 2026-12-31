@@ -1140,18 +1140,24 @@ async function handleEmployeeLogin(e) {
   }
 
   let teamRows = null;
+  let sbErrorMsg = '';
   if (window.sbClient) {
     try {
       const { data, error } = await window.sbClient
         .from('team_members')
         .select('*');
-      if (!error && Array.isArray(data)) teamRows = data;
+      if (!error && Array.isArray(data)) {
+        teamRows = data;
+      } else if (error) {
+        sbErrorMsg = error.message || String(error);
+      }
     } catch (err) {
+      sbErrorMsg = err && err.message ? err.message : String(err);
       console.warn('Supabase auth fallback:', err);
     }
   }
 
-  // Direct REST fallback if sbClient is not yet initialized (e.g. fresh PWA CDN delay)
+  // Direct REST fallback if sbClient is not yet initialized or returned error
   if (!teamRows) {
     try {
       const sbUrl = (typeof SupabaseConfig !== 'undefined' && SupabaseConfig.getUrl) ? SupabaseConfig.getUrl() : 'https://rggrpzqexmiptalkgvhp.supabase.co';
@@ -1162,8 +1168,12 @@ async function handleEmployeeLogin(e) {
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json)) teamRows = json;
+      } else {
+        const errBody = await res.text().catch(() => '');
+        sbErrorMsg = errBody || `HTTP ${res.status}`;
       }
     } catch (restErr) {
+      sbErrorMsg = restErr && restErr.message ? restErr.message : String(restErr);
       console.warn('Supabase REST auth fallback:', restErr);
     }
   }
@@ -1199,7 +1209,13 @@ async function handleEmployeeLogin(e) {
 
   if (!member) {
     restoreLoginBtn();
-    toast(`❌ Employee ID "${id}" does not exist. Only Admin Amaan Khan can add team members!`, 'error');
+    if (/exceed_egress_quota|restricted|402/i.test(sbErrorMsg)) {
+      toast('⚠️ Cloud Database Quota Reached (Supabase Egress Limit). Please contact Admin Amaan Khan to upgrade/unblock!', 'error');
+    } else if (!teamRows && sbErrorMsg) {
+      toast('⚠️ Cloud server se connection nahi ho pa raha hai. Internet check karein ya Admin Amaan Khan se contact karein.', 'error');
+    } else {
+      toast(`❌ Employee ID "${id}" does not exist. Only Admin Amaan Khan can add team members!`, 'error');
+    }
     if (idInput) {
       idInput.classList.add('error');
       setTimeout(() => idInput.classList.remove('error'), 600);

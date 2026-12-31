@@ -1,7 +1,7 @@
 // Digital Amnik CRM — Network-First PWA Service Worker
 // Always fetches fresh updates from cloud first so users never get stuck on stale code!
 
-const CACHE_NAME = 'amnik-crm-v3';
+const CACHE_NAME = 'amnik-crm-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
