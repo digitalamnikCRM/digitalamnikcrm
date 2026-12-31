@@ -15,7 +15,12 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=8.7.0" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="/logo.png" />
+  <link rel="stylesheet" href="style.css?v=9.1.0" />
 </head>
 
 <body>
@@ -165,6 +170,10 @@
 
     <!-- Sidebar Footer -->
     <div class="sidebar-footer">
+      <button type="button" id="pwa-install-btn" onclick="triggerPWAInstall()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:9px 12px;margin-bottom:10px;background:linear-gradient(135deg,rgba(124,58,237,0.22),rgba(6,182,212,0.18));border:1px solid rgba(124,58,237,0.45);color:#e9d5ff;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer">
+        <span>📲</span>
+        <span>Install App</span>
+      </button>
       <div class="footer-credit-card">
         <div class="credit-glow"></div>
         <div class="credit-header">
@@ -1470,9 +1479,49 @@
     } catch (e) { }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-client.js?v=9.0.0"></script>
-  <script src="quotes-data.js?v=9.0.0"></script>
-  <script src="app.js?v=9.0.0"></script>
+  <script src="supabase-client.js?v=9.1.0"></script>
+  <script src="quotes-data.js?v=9.1.0"></script>
+  <script src="app.js?v=9.1.0"></script>
+  <script>
+    let _deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      _deferredInstallPrompt = e;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.style.display = 'flex';
+    });
+    window.addEventListener('appinstalled', () => {
+      _deferredInstallPrompt = null;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.style.display = 'none';
+      if (typeof toast === 'function') toast('🎉 Digital Amnik CRM App installed!', 'success');
+    });
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.style.display = 'none';
+    }
+    async function triggerPWAInstall() {
+      if (_deferredInstallPrompt) {
+        _deferredInstallPrompt.prompt();
+        const choice = await _deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          _deferredInstallPrompt = null;
+        }
+        return;
+      }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) {
+        alert('iPhone/iPad par App install karne ke liye:\n1. Neeche Share button (□↑) dabayein\n2. "Add to Home Screen" select karein!');
+      } else {
+        alert('App install karne ke liye browser address bar ke right side "Install" icon (⊕) ya 3-dots menu → "Install Digital Amnik CRM" par click karein!');
+      }
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 
 </html>
