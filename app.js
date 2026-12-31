@@ -1121,46 +1121,84 @@ async function handleEmployeeLogin(e) {
     return mId === cleanId || mName === searchName || mName.startsWith(searchName);
   });
 
-  // 2. Query Supabase directly for real-time authentication
+  // 2. Query Supabase directly for real-time authentication (with init + REST fallback for fresh PWAs)
+  const submitBtn = document.querySelector('#emp-login-form button[type="submit"]');
+  const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>⏳ Signing In...</span>';
+  }
+  const restoreLoginBtn = () => {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origBtnHtml;
+    }
+  };
+
+  if (!window.sbClient && typeof SupabaseConfig !== 'undefined' && typeof SupabaseConfig.initClient === 'function') {
+    try { SupabaseConfig.initClient(); } catch (err) {}
+  }
+
+  let teamRows = null;
   if (window.sbClient) {
     try {
       const { data, error } = await window.sbClient
         .from('team_members')
         .select('*');
-
-      if (!error && Array.isArray(data)) {
-        const matchedDb = data.find(m => {
-          const mId = (m.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const mName = (m.name || '').toLowerCase().trim();
-          return mId === cleanId || mName === searchName || mName.startsWith(searchName);
-        });
-        if (matchedDb) {
-          if (!member) {
-            member = {
-              id: matchedDb.id,
-              name: matchedDb.name,
-              role: matchedDb.role,
-              shift: matchedDb.shift,
-              password: matchedDb.password,
-              isFounder: matchedDb.is_founder,
-              email: matchedDb.email,
-              phone: matchedDb.phone,
-              domains: matchedDb.role ? String(matchedDb.role).split(',').map(s => s.trim()).filter(Boolean) : ['Video Editor'],
-            };
-            if (!STATE.team) STATE.team = [];
-            STATE.team.push(member);
-          } else {
-            // Keep password synchronized with latest in database
-            member.password = matchedDb.password;
-          }
-        }
-      }
+      if (!error && Array.isArray(data)) teamRows = data;
     } catch (err) {
       console.warn('Supabase auth fallback:', err);
     }
   }
 
+  // Direct REST fallback if sbClient is not yet initialized (e.g. fresh PWA CDN delay)
+  if (!teamRows) {
+    try {
+      const sbUrl = (typeof SupabaseConfig !== 'undefined' && SupabaseConfig.getUrl) ? SupabaseConfig.getUrl() : 'https://rggrpzqexmiptalkgvhp.supabase.co';
+      const sbKey = (typeof SupabaseConfig !== 'undefined' && SupabaseConfig.getKey) ? SupabaseConfig.getKey() : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZ3JwenFleG1pcHRhbGtndmhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NjM0NTgsImV4cCI6MjEwODIzOTQ1OH0.b0MspPWzcLbOqVPimXF6Um0A8l7S37Dpi1KVLSnGMd0';
+      const res = await fetch(`${sbUrl}/rest/v1/team_members?select=*`, {
+        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json)) teamRows = json;
+      }
+    } catch (restErr) {
+      console.warn('Supabase REST auth fallback:', restErr);
+    }
+  }
+
+  if (Array.isArray(teamRows)) {
+    const matchedDb = teamRows.find(m => {
+      const mId = (m.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const mName = (m.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const normSearch = searchName.replace(/\s+/g, ' ');
+      return mId === cleanId || mName === normSearch || mName.startsWith(normSearch);
+    });
+    if (matchedDb) {
+      if (!member) {
+        member = {
+          id: matchedDb.id,
+          name: matchedDb.name,
+          role: matchedDb.role,
+          shift: matchedDb.shift,
+          password: matchedDb.password,
+          isFounder: matchedDb.is_founder,
+          email: matchedDb.email,
+          phone: matchedDb.phone,
+          domains: matchedDb.role ? String(matchedDb.role).split(',').map(s => s.trim()).filter(Boolean) : ['Video Editor'],
+        };
+        if (!STATE.team) STATE.team = [];
+        STATE.team.push(member);
+      } else {
+        // Keep password synchronized with latest in database
+        member.password = matchedDb.password;
+      }
+    }
+  }
+
   if (!member) {
+    restoreLoginBtn();
     toast(`❌ Employee ID "${id}" does not exist. Only Admin Amaan Khan can add team members!`, 'error');
     if (idInput) {
       idInput.classList.add('error');
@@ -1175,6 +1213,7 @@ async function handleEmployeeLogin(e) {
 
   const expectedPass = member.password || (member.isFounder ? 'amnik2026' : '123');
   if (pass !== expectedPass && !isFounderMatch) {
+    restoreLoginBtn();
     toast('❌ Incorrect password! Please request credentials from Admin Amaan Khan.', 'error');
     if (passInput) {
       passInput.classList.add('error');
@@ -1244,6 +1283,65 @@ async function handleEmployeeLogin(e) {
   } catch (e) { }
 
   save();
+  if (!window.sbClient && typeof SupabaseConfig !== 'undefined' && typeof SupabaseConfig.initClient === 'function') {
+    try { SupabaseConfig.initClient(); } catch (err) {}
+  }
+
+  let cloudSynced = false;
+  if (window.SupabaseData && typeof SupabaseData.loadAll === 'function') {
+    try {
+      cloudSynced = await SupabaseData.loadAll();
+    } catch (syncErr) {
+      console.warn('Post-login loadAll error:', syncErr);
+    }
+  }
+
+  // REST fallback to restore today's attendance if sbClient wasn't ready for loadAll()
+  if (!cloudSynced) {
+    try {
+      const sbUrl = (typeof SupabaseConfig !== 'undefined' && SupabaseConfig.getUrl) ? SupabaseConfig.getUrl() : 'https://rggrpzqexmiptalkgvhp.supabase.co';
+      const sbKey = (typeof SupabaseConfig !== 'undefined' && SupabaseConfig.getKey) ? SupabaseConfig.getKey() : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZ3JwenFleG1pcHRhbGtndmhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NjM0NTgsImV4cCI6MjEwODIzOTQ1OH0.b0MspPWzcLbOqVPimXF6Um0A8l7S37Dpi1KVLSnGMd0';
+      const empNorm = String(member.id).toLowerCase().replace(/[^a-z0-9]/g, '');
+      const res = await fetch(`${sbUrl}/rest/v1/attendance_logs?select=*&order=created_at.desc&limit=200`, {
+        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` }
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          const todayLogs = rows.filter(a => {
+            if (!a) return false;
+            const aId = String(a.employee_id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (aId !== empNorm) return false;
+            return Boolean((a.date && isSameCalendarDay(a.date, Date.now())) || (a.check_in && isSameCalendarDay(a.check_in, Date.now())));
+          });
+          const myToday = todayLogs.find(a => a.status === 'in' || a.status === 'lunch' || a.status === 'done' || (a.check_in && a.status !== 'absent'));
+          if (myToday && myToday.status !== 'absent') {
+            if (!STATE.attendance) STATE.attendance = {};
+            const ci = parseSafeDate(myToday.check_in);
+            const ls = parseSafeDate(myToday.lunch_start);
+            const le = parseSafeDate(myToday.lunch_end);
+            const co = parseSafeDate(myToday.check_out);
+            STATE.attendance.checkInTime = ci ? ci.getTime() : (Number(myToday.check_in) || null);
+            STATE.attendance.lunchStartTime = ls ? ls.getTime() : (myToday.lunch_start ? Number(myToday.lunch_start) : null);
+            STATE.attendance.lunchEndTime = le ? le.getTime() : (myToday.lunch_end ? Number(myToday.lunch_end) : null);
+            STATE.attendance.checkOutTime = co ? co.getTime() : (myToday.check_out ? Number(myToday.check_out) : null);
+            STATE.attendance.photoUrl = myToday.photo_url || null;
+            STATE.attendance.lateLunchReason = myToday.late_lunch_reason || null;
+            STATE.attendance.status = (STATE.attendance.checkOutTime || myToday.status === 'done')
+              ? 'done'
+              : ((STATE.attendance.lunchStartTime && !STATE.attendance.lunchEndTime) || myToday.status === 'lunch')
+                ? 'lunch'
+                : 'in';
+            save();
+          }
+        }
+      }
+    } catch (attRestErr) {
+      console.warn('Post-login REST attendance fallback error:', attRestErr);
+    }
+  }
+
+  restoreLoginBtn();
   const overlay = document.getElementById('emp-login-overlay');
   if (overlay) {
     overlay.classList.remove('show');
@@ -1255,11 +1353,9 @@ async function handleEmployeeLogin(e) {
   renderProjects();
   syncAttendanceUI();
   renderAttLog();
+  if (typeof triggerAllUIRenders === 'function') triggerAllUIRenders();
   if (STATE.attendance && (STATE.attendance.status === 'in' || STATE.attendance.status === 'lunch')) {
     startAttElapsed();
-  }
-  if (window.SupabaseData && typeof SupabaseData.loadAll === 'function') {
-    SupabaseData.loadAll();
   }
   addActivity(`Team member logged in: ${member.name} (${member.role})`, 'purple');
   triggerConfetti();
